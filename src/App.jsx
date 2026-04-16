@@ -1,23 +1,16 @@
-import { useState } from 'react'
-import './App.css'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import Login from './pages/auth/Login'
+import Register from './pages/auth/Register'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export default function App() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-6 bg-slate-50 text-slate-900">
-      <h1 className="text-4xl font-bold tracking-tight">ceklog-frontend</h1>
-      <p className="text-slate-600">
-        React 19 · Vite 6 · Tailwind CSS 4
-      </p>
-      <button
-        onClick={() => setCount((c) => c + 1)}
-        className="rounded-lg bg-slate-900 px-4 py-2 text-white hover:bg-slate-700 transition"
-      >
-        Count is {count}
-      </button>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
-
-export default App
