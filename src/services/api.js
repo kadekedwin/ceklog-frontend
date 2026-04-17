@@ -50,3 +50,95 @@ export const companyApi = {
     api.put(`/companies/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/companies/${id}`).then((r) => r.data),
 }
+
+export const memberApi = {
+  list: (companyId) =>
+    api.get(`/companies/${companyId}/members`).then((r) => r.data),
+  invite: (companyId, payload) =>
+    api.post(`/companies/${companyId}/members`, payload).then((r) => r.data),
+  update: (companyId, memberId, payload) =>
+    api
+      .patch(`/companies/${companyId}/members/${memberId}`, payload)
+      .then((r) => r.data),
+  remove: (companyId, memberId) =>
+    api
+      .delete(`/companies/${companyId}/members/${memberId}`)
+      .then((r) => r.data),
+}
+
+export const scheduleApi = {
+  list: (companyId) =>
+    api.get(`/companies/${companyId}/schedules`).then((r) => r.data),
+  create: (companyId, payload) =>
+    api.post(`/companies/${companyId}/schedules`, payload).then((r) => r.data),
+  update: (companyId, scheduleId, payload) =>
+    api
+      .put(`/companies/${companyId}/schedules/${scheduleId}`, payload)
+      .then((r) => r.data),
+  remove: (companyId, scheduleId) =>
+    api
+      .delete(`/companies/${companyId}/schedules/${scheduleId}`)
+      .then((r) => r.data),
+}
+
+export const attendanceApi = {
+  list: (companyId, params) =>
+    api
+      .get(`/companies/${companyId}/attendance`, { params })
+      .then((r) => r.data),
+  me: (companyId, params) =>
+    api
+      .get(`/companies/${companyId}/attendance/me`, { params })
+      .then((r) => r.data),
+  checkIn: (companyId, payload) =>
+    api
+      .post(`/companies/${companyId}/attendance/check-in`, payload)
+      .then((r) => r.data),
+  checkOut: (companyId, payload) =>
+    api
+      .patch(`/companies/${companyId}/attendance/check-out`, payload)
+      .then((r) => r.data),
+  get: (companyId, attendanceId) =>
+    api
+      .get(`/companies/${companyId}/attendance/${attendanceId}`)
+      .then((r) => r.data),
+  correct: (companyId, attendanceId, payload) =>
+    api
+      .patch(`/companies/${companyId}/attendance/${attendanceId}`, payload)
+      .then((r) => r.data),
+}
+
+export const leaveApi = {
+  list: (companyId, params) =>
+    api
+      .get(`/companies/${companyId}/leaves`, { params })
+      .then((r) => r.data),
+  me: (companyId) =>
+    api.get(`/companies/${companyId}/leaves/me`).then((r) => r.data),
+  create: (companyId, payload) =>
+    api.post(`/companies/${companyId}/leaves`, payload).then((r) => r.data),
+  approve: (companyId, leaveId) =>
+    api
+      .patch(`/companies/${companyId}/leaves/${leaveId}/approve`)
+      .then((r) => r.data),
+  reject: (companyId, leaveId) =>
+    api
+      .patch(`/companies/${companyId}/leaves/${leaveId}/reject`)
+      .then((r) => r.data),
+  cancel: (companyId, leaveId) =>
+    api
+      .delete(`/companies/${companyId}/leaves/${leaveId}`)
+      .then((r) => r.data),
+}
+
+export const reportApi = {
+  summary: (companyId, params) =>
+    api
+      .get(`/companies/${companyId}/reports/summary`, { params })
+      .then((r) => r.data),
+  exportFile: (companyId, params) =>
+    api.get(`/companies/${companyId}/reports/export`, {
+      params,
+      responseType: 'blob',
+    }),
+}
