@@ -1,30 +1,264 @@
-import { Fingerprint } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  LogIn,
+  LogOut,
+  Loader2,
+  RefreshCw,
+  Clock,
+  PartyPopper,
+  TreePalm,
+} from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
+import { attendanceApi, scheduleApi, leaveApi } from '../../services/api'
+import { useGeolocation } from '../../hooks/useGeolocation'
+import { LocationIndicator } from '../../components/LocationIndicator'
+import { Card } from '../../components/ui/Card'
+import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { StatusBadge } from '../../components/ui/Badge'
+import { formatTanggal, formatJam, formatJamPendek, hariIni } from '../../utils/format'
+
+function extractList(data) {
+  if (!data) return []
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data.data)) return data.data
+  return []
+}
+
+function parseWorkDays(val) {
+  if (!val) return []
+  if (Array.isArray(val)) return val.map(Number)
+  return String(val)
+    .split(',')
+    .map((d) => Number(d.trim()))
+    .filter(Boolean)
+}
+
+function getTodayDayNumber() {
+  const d = new Date()
+  const day = d.getDay()
+  return day === 0 ? 7 : day
+}
 
 export default function Absen() {
+  const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const activeCompany = useAuthStore((s) => s.activeCompany)
+  const activeMember = useAuthStore((s) => s.activeMember)
+  const companyId = activeCompany?.id
+
+  const { coords, status, jarak, dalamRadius, refresh } = useGeolocation()
+
+  const { data: historyData, isLoading: historyLoading } = useQuery({
+    queryKey: ['attendance-me', companyId],
+    queryFn: () => attendanceApi.me(companyId, { limit: 7 }),
+    enabled: !!companyId,
+  })
+
+  const history = extractList(historyData)
+  const today = hariIni()
+  const todayRecord = history.find(
+    (r) => r.date === today || r.created_at?.startsWith(today)
+  )
+  const hasCheckedIn = !!todayRecord?.check_in
+  const hasCheckedOut = !!todayRecord?.check_out
+
+  const { data: scheduleData } = useQuery({
+    queryKey: ['schedules', companyId],
+    queryFn: () => scheduleApi.list(companyId),
+    enabled: !!companyId,
+  })
+
+  const schedules = extractList(scheduleData)
+  const schedule = schedules[0]
+
+  const todayDay = getTodayDayNumber()
+  const isWorkDay = schedule
+    ? parseWorkDays(schedule.work_days).includes(todayDay)
+    : true
+  const isHoliday = schedule && !isWorkDay
+
+  const { data: leaveData } = useQuery({
+    queryKey: ['leaves-me', companyId],
+    queryFn: () => leaveApi.me(companyId),
+    enabled: !!companyId,
+  })
+
+  const leaves = extractList(leaveData)
+  const todayLeave = leaves.find((l) => {
+    if (l.status !== 'approved') return false
+    const start = l.start_date
+    const end = l.end_date
+    return today >= start && today <= end
+  })
+  const isOnLeave = !!todayLeave
+
+  const checkInMutation = useMutation({
+    mutationFn: () =>
+      attendanceApi.checkIn(companyId, {
+        latitude: coords?.latitude,
+        longitude: coords?.longitude,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance-me', companyId] })
+    },
+  })
+
+  const checkOutMutation = useMutation({
+    mutationFn: () =>
+      attendanceApi.checkOut(companyId, {
+        latitude: coords?.latitude,
+        longitude: coords?.longitude,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance-me', companyId] })
+    },
+  })
+
+  const canCheckIn =
+    status === 'granted' && dalamRadius && !hasCheckedIn && !isHoliday && !isOnLeave
+  const canCheckOut =
+    status === 'granted' && dalamRadius && hasCheckedIn && !hasCheckedOut
 
   return (
-    <div className="flex items-center justify-center py-12">
-      <div className="w-full max-w-md rounded-[2rem] bg-white p-10 text-center shadow-[0_4px_32px_-8px_rgba(11,11,20,0.08)]">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-          <Fingerprint
-            className="h-6 w-6 text-brand-500"
-            strokeWidth={2.5}
-          />
-        </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink">
-          Absen
-        </h1>
-        <p className="mt-2 text-sm font-medium text-ink/60">
-          {activeCompany?.name ? `${activeCompany.name} · ` : ''}
+    <div className="mx-auto max-w-md space-y-5">
+      <Card className="text-center">
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
           {user?.name}
+        </h1>
+        <p className="mt-1 text-sm font-medium text-ink/50">
+          {activeMember?.position || activeMember?.role === 'employee' ? 'Karyawan' : activeMember?.role}
+          {' · '}
+          {formatTanggal(today)}
         </p>
-        <p className="mt-6 text-sm font-medium text-ink/60">
-          Halaman ini sedang dalam pengembangan.
-        </p>
-      </div>
+
+        {isHoliday ? (
+          <div className="mt-8 flex flex-col items-center gap-4">
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-amber-50">
+              <PartyPopper className="h-12 w-12 text-amber-500" strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold text-ink">Hari Libur</h2>
+              <p className="mt-1 text-sm font-medium text-ink/50">
+                Hari ini bukan hari kerja. Selamat beristirahat!
+              </p>
+            </div>
+          </div>
+        ) : isOnLeave ? (
+          <div className="mt-8 flex flex-col items-center gap-4">
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-blue-50">
+              <TreePalm className="h-12 w-12 text-blue-500" strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold text-ink">Sedang Izin</h2>
+              <p className="mt-1 text-sm font-medium text-ink/50">
+                {todayLeave.reason || 'Anda memiliki izin yang disetujui untuk hari ini.'}
+              </p>
+              <Badge variant="blue" className="mt-3">
+                {todayLeave.start_date} — {todayLeave.end_date}
+              </Badge>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mt-8">
+              <LocationIndicator
+                status={status}
+                jarak={jarak}
+                dalamRadius={dalamRadius}
+              />
+            </div>
+
+            <button
+              onClick={refresh}
+              className="mx-auto mt-3 flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-xs font-semibold text-ink/40 transition-colors hover:bg-cream hover:text-ink"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Perbarui Lokasi
+            </button>
+
+            <div className="mt-8 flex gap-3">
+              <Button
+                size="lg"
+                className="flex-1"
+                disabled={!canCheckIn}
+                loading={checkInMutation.isPending}
+                onClick={() => checkInMutation.mutate()}
+              >
+                <LogIn className="h-5 w-5" />
+                Masuk
+              </Button>
+              <Button
+                size="lg"
+                className="flex-1 !bg-red-500 !shadow-[0_8px_24px_-8px_rgba(239,68,68,0.6)] hover:!bg-red-600"
+                disabled={!canCheckOut}
+                loading={checkOutMutation.isPending}
+                onClick={() => checkOutMutation.mutate()}
+              >
+                <LogOut className="h-5 w-5" />
+                Keluar
+              </Button>
+            </div>
+
+            {(checkInMutation.isError || checkOutMutation.isError) && (
+              <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
+                {checkInMutation.error?.response?.data?.message ||
+                  checkOutMutation.error?.response?.data?.message ||
+                  'Gagal mencatat absensi.'}
+              </div>
+            )}
+
+            {hasCheckedIn && (
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-700">
+                Masuk: {formatJam(todayRecord.check_in)}
+                {hasCheckedOut && ` · Keluar: ${formatJam(todayRecord.check_out)}`}
+              </div>
+            )}
+          </>
+        )}
+
+        {schedule && !isHoliday && !isOnLeave && (
+          <div className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-ink/40">
+            <Clock className="h-4 w-4" />
+            Jam Masuk: {schedule.start_time?.slice(0, 5).replace(':', '.')} ·
+            Jam Pulang: {schedule.end_time?.slice(0, 5).replace(':', '.')}
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 text-lg font-extrabold text-ink">7 Hari Terakhir</h2>
+        {historyLoading ? (
+          <div className="flex h-32 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+          </div>
+        ) : history.length === 0 ? (
+          <p className="py-6 text-center text-sm font-medium text-ink/40">
+            Belum ada riwayat absensi.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {history.slice(0, 7).map((r) => (
+              <div
+                key={r.id}
+                className="flex items-center justify-between rounded-2xl border border-black/5 px-4 py-3"
+              >
+                <div>
+                  <p className="text-sm font-bold text-ink">
+                    {formatTanggal(r.date || r.created_at)}
+                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-ink/40">
+                    {r.check_in ? formatJamPendek(r.check_in) : '-'}
+                    {' — '}
+                    {r.check_out ? formatJamPendek(r.check_out) : '-'}
+                  </p>
+                </div>
+                <StatusBadge status={r.status} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   )
 }
