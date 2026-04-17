@@ -37,7 +37,7 @@ export default function Login() {
         return
       }
       login(user, token)
-      navigate('/company/select', { replace: true })
+      navigate('/', { replace: true })
     },
     onError: (err) => {
       const msg =

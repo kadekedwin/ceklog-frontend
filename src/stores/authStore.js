@@ -3,18 +3,11 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 
 export const useAuthStore = create(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: null,
       token: null,
       activeCompany: null,
       activeMember: null,
-
-      get isAuth() {
-        return !!get().token
-      },
-      get isAdmin() {
-        return get().activeMember?.role === 'admin'
-      },
 
       login: (user, token) => set({ user, token }),
 
@@ -35,8 +28,17 @@ export const useAuthStore = create(
     }),
     {
       name: 'ceklog-auth',
+      version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ user: state.user, token: state.token }),
+      partialize: (state) => ({
+        user: state.user,
+        token: state.token,
+        activeCompany: state.activeCompany,
+        activeMember: state.activeMember,
+      }),
     }
   )
 )
+
+export const selectIsAuth = (s) => !!s.token
+export const selectIsAdmin = (s) => s.activeMember?.role === 'admin'

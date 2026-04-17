@@ -18,7 +18,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const skip = err.config?._skipAuthRedirect
+    if (!skip && err.response?.status === 401) {
       const { token, logout } = useAuthStore.getState()
       if (token) {
         logout()
@@ -36,4 +37,16 @@ export const authApi = {
   register: (payload) => api.post('/auth/register', payload).then((r) => r.data),
   logout: () => api.post('/auth/logout').then((r) => r.data),
   me: () => api.get('/auth/me').then((r) => r.data),
+}
+
+export const companyApi = {
+  list: () =>
+    api
+      .get('/companies', { _skipAuthRedirect: true })
+      .then((r) => r.data),
+  create: (payload) => api.post('/companies', payload).then((r) => r.data),
+  get: (id) => api.get(`/companies/${id}`).then((r) => r.data),
+  update: (id, payload) =>
+    api.put(`/companies/${id}`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/companies/${id}`).then((r) => r.data),
 }
