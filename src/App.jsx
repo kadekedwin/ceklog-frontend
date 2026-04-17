@@ -9,6 +9,7 @@ import AdminLayout from './components/layout/AdminLayout'
 import EmployeeLayout from './components/layout/EmployeeLayout'
 import Dashboard from './pages/admin/Dashboard'
 import Members from './pages/admin/Members'
+import Schedules from './pages/admin/Schedules'
 import Absen from './pages/employee/Absen'
 import { PublicRoute } from './components/PublicRoute'
 
@@ -39,6 +40,7 @@ export default function App() {
           <Route element={<AdminLayout />}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="members" element={<Members />} />
+            <Route path="schedules" element={<Schedules />} />
           </Route>
           <Route element={<EmployeeLayout />}>
             <Route path="absen" element={<Absen />} />
