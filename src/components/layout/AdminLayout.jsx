@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import {
+  NavLink,
+  Outlet,
+  useNavigate,
+  useLocation,
+  useParams,
+  Navigate,
+} from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
@@ -11,29 +18,41 @@ import {
   Clock,
   Menu,
   X,
+  Home,
 } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
 import { authApi } from '../../services/api'
 
-
-const NAV = [
-  { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/admin/members', label: 'Anggota', icon: Users },
-  { to: '/admin/schedules', label: 'Jadwal', icon: CalendarClock },
-  { to: '/admin/attendance', label: 'Absensi', icon: ClipboardList },
-  { to: '/admin/leaves', label: 'Izin', icon: FileText },
-  { to: '/admin/reports', label: 'Laporan', icon: BarChart3 },
+const NAV_ITEMS = [
+  { path: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: 'members', label: 'Anggota', icon: Users },
+  { path: 'schedules', label: 'Jadwal', icon: CalendarClock },
+  { path: 'attendance', label: 'Absensi', icon: ClipboardList },
+  { path: 'leaves', label: 'Izin', icon: FileText },
+  { path: 'reports', label: 'Laporan', icon: BarChart3 },
 ]
 
 export default function AdminLayout() {
+  const { companyId } = useParams()
   const navigate = useNavigate()
-  const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
   const location = useLocation()
+  const user = useAuthStore((s) => s.user)
+  const activeMember = useAuthStore((s) => s.activeMember)
+  const activeCompany = useAuthStore((s) => s.activeCompany)
+  const logout = useAuthStore((s) => s.logout)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
+  if (activeMember?.role === 'employee') {
+    return <Navigate to={`/${companyId}/absen`} replace />
+  }
+
+  const nav = NAV_ITEMS.map((item) => ({
+    ...item,
+    to: `/${companyId}/${item.path}`,
+  }))
+
   const pageTitle =
-    NAV.find((n) => location.pathname.startsWith(n.to))?.label ?? ''
+    nav.find((n) => location.pathname.startsWith(n.to))?.label ?? ''
 
   const handleLogout = async () => {
     try {
@@ -60,12 +79,17 @@ export default function AdminLayout() {
         }`}
       >
         <div className="flex h-16 items-center gap-2 px-6 pt-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500">
-            <Clock className="h-4 w-4 text-white" strokeWidth={2.5} />
-          </div>
-          <span className="text-lg font-extrabold tracking-tight text-ink">
-            Ceklog
-          </span>
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500">
+              <Clock className="h-4 w-4 text-white" strokeWidth={2.5} />
+            </div>
+            <span className="text-lg font-extrabold tracking-tight text-ink">
+              Ceklog
+            </span>
+          </button>
           <button
             onClick={() => setSidebarOpen(false)}
             className="ml-auto rounded-xl p-1.5 text-ink/40 hover:bg-cream lg:hidden"
@@ -74,8 +98,16 @@ export default function AdminLayout() {
           </button>
         </div>
 
+        {activeCompany?.name && (
+          <div className="px-6 pb-2">
+            <p className="truncate text-xs font-semibold text-ink/40">
+              {activeCompany.name}
+            </p>
+          </div>
+        )}
+
         <nav className="flex-1 space-y-1 px-3 py-4">
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {nav.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -101,6 +133,13 @@ export default function AdminLayout() {
               {user?.email}
             </p>
           </div>
+          <button
+            onClick={() => navigate('/')}
+            className="flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold text-ink/60 transition-colors hover:bg-cream hover:text-ink"
+          >
+            <Home className="h-5 w-5" strokeWidth={2} />
+            Beranda
+          </button>
           <button
             onClick={handleLogout}
             className="flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold text-ink/60 transition-colors hover:bg-red-50 hover:text-red-600"

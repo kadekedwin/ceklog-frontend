@@ -1,18 +1,21 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
+import Home from './pages/Home'
 import CompanyCreate from './pages/company/Create'
+import CompanyGuard from './components/CompanyGuard'
+import CompanyIndex from './components/CompanyIndex'
 import AdminLayout from './components/layout/AdminLayout'
+import EmployeeLayout from './components/layout/EmployeeLayout'
 import Dashboard from './pages/admin/Dashboard'
 import Absen from './pages/employee/Absen'
 import { PublicRoute } from './components/PublicRoute'
-import { RootRedirect } from './components/RootRedirect'
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<RootRedirect />} />
+        <Route path="/" element={<Home />} />
         <Route
           path="/login"
           element={
@@ -30,11 +33,16 @@ export default function App() {
           }
         />
         <Route path="/company/create" element={<CompanyCreate />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route path="dashboard" element={<Dashboard />} />
+        <Route path="/:companyId" element={<CompanyGuard />}>
+          <Route index element={<CompanyIndex />} />
+          <Route element={<AdminLayout />}>
+            <Route path="dashboard" element={<Dashboard />} />
+          </Route>
+          <Route element={<EmployeeLayout />}>
+            <Route path="absen" element={<Absen />} />
+          </Route>
         </Route>
-        <Route path="/absen" element={<Absen />} />
-        <Route path="*" element={<RootRedirect />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

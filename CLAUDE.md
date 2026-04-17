@@ -4,7 +4,7 @@
 
 Ceklog is a **multi-tenant** web-based employee attendance system for small-to-medium businesses (UMKM) in Indonesia. This is the **frontend repository** — a React 19 SPA that consumes the Laravel 13 REST API.
 
-One user account can belong to multiple companies with different roles per company. The active company context is stored in the auth store and used on every API call. Role (`admin`/`employee`) is resolved from the active membership, not from the token.
+One user account can belong to multiple companies with different roles per company. The active company context is determined by the URL (`/:companyId/...`) and stored in the auth store. Role (`admin`/`employee`) is resolved from the user's membership in the active company.
 
 **Backend API base URL:** `http://localhost:8000/api`
 
@@ -34,12 +34,12 @@ One user account can belong to multiple companies with different roles per compa
 ceklog-frontend/
 ├── src/
 │   ├── pages/
+│   │   ├── Home.jsx                   # Main page: company list, join company
 │   │   ├── auth/
 │   │   │   ├── Login.jsx
 │   │   │   └── Register.jsx
 │   │   ├── company/
-│   │   │   ├── Create.jsx             # Create new company
-│   │   │   └── Select.jsx             # Select active company after login
+│   │   │   └── Create.jsx             # Create new company
 │   │   ├── admin/
 │   │   │   ├── Dashboard.jsx          # Stats, chart, today attendance table
 │   │   │   ├── Members.jsx            # Member list + invite + role management
@@ -60,11 +60,13 @@ ceklog-frontend/
 │   │   │   ├── Modal.jsx
 │   │   │   └── Table.jsx
 │   │   ├── layout/
-│   │   │   ├── AdminLayout.jsx        # Sidebar + header for admin
-│   │   │   └── EmployeeLayout.jsx     # Simple header for employee
+│   │   │   ├── AdminLayout.jsx        # Sidebar + header for admin pages
+│   │   │   └── EmployeeLayout.jsx     # Top nav header for employee pages
+│   │   ├── CompanyGuard.jsx           # Resolves company from URL, sets activeCompany
+│   │   ├── CompanyIndex.jsx           # Redirects /:companyId to role-based default page
 │   │   ├── CompanySelector.jsx        # Dropdown to switch active company
 │   │   ├── LocationIndicator.jsx      # GPS status + radius visual circle
-│   │   └── ProtectedRoute.jsx         # Auth + role-based route guard
+│   │   └── PublicRoute.jsx            # Redirects authenticated users to /
 │   ├── hooks/
 │   │   ├── useGeolocation.js          # Browser GPS wrapper hook
 │   │   └── useAuth.js                 # Auth state helpers
@@ -90,27 +92,21 @@ ceklog-frontend/
 
 ```js
 {
-  // Persisted in localStorage
   user: null,           // { id, name, email }
   token: null,          // Sanctum token string
-
-  // Active company context — set after company selection
   activeCompany: null,  // { id, name, address, latitude, longitude, radius_meter }
   activeMember: null,   // { id, user_id, company_id, role, is_active }
-
-  // Derived
-  isAuth: false,
-  isAdmin: false,       // activeMember?.role === 'admin'
 
   // Actions
   login: (user, token) => void,
   logout: () => void,
+  setUser: (user) => void,
   setActiveCompany: (company, member) => void,
   clearCompany: () => void,
 }
 ```
 
-`user` and `token` are persisted in `localStorage`. `activeCompany` and `activeMember` are session-only (cleared on logout).
+All four fields are persisted in `localStorage` under key `ceklog-auth`. On logout, everything is cleared.
 
 ---
 
@@ -121,16 +117,18 @@ Login
   ↓
 GET /auth/me → load user profile
   ↓
-GET /companies → list user's companies (memberships)
+Redirect to / (Home)
   ↓
-  ├── No companies → redirect to /company/create
-  ├── One company  → auto-select, redirect based on role
-  └── Multiple     → redirect to /company/select (picker screen)
+Home page loads GET /companies → shows company list
+  ↓
+  ├── No companies → user can create or join
+  └── User clicks a company card
         ↓
-     User picks company → setActiveCompany(company, member)
+     Navigate to /:companyId/dashboard (admin) or /:companyId/absen (employee)
         ↓
-     role === 'admin'    → /admin/dashboard
-     role === 'employee' → /absen
+     CompanyGuard resolves company + membership → sets activeCompany/activeMember
+        ↓
+     AdminLayout or EmployeeLayout renders based on role
 ```
 
 ---
@@ -138,25 +136,29 @@ GET /companies → list user's companies (memberships)
 ## Routing Structure
 
 ```
+/                                 → Home.jsx (auth required — company list + join)
 /login                            → Login.jsx (public)
 /register                         → Register.jsx (public)
+/company/create                   → Create.jsx (auth required)
 
-/company/create                   → Create.jsx (auth required, no company context needed)
-/company/select                   → Select.jsx (auth required, no company context needed)
-
-/admin/*                          → AdminLayout (requires: auth + activeCompany + role === admin)
-  /admin/dashboard
-  /admin/members
-  /admin/schedules
-  /admin/attendance
-  /admin/leaves
-  /admin/reports
-
-/absen/*                          → EmployeeLayout (requires: auth + activeCompany + role === employee)
-  /absen
-  /absen/riwayat
-  /absen/izin
+/:companyId                       → CompanyGuard (resolves company context)
+  ├── index                       → CompanyIndex (redirects to default page based on role)
+  │
+  ├── AdminLayout (role === admin)
+  │   ├── /:companyId/dashboard
+  │   ├── /:companyId/members
+  │   ├── /:companyId/schedules
+  │   ├── /:companyId/attendance
+  │   ├── /:companyId/leaves
+  │   └── /:companyId/reports
+  │
+  └── EmployeeLayout (role === employee)
+      ├── /:companyId/absen
+      ├── /:companyId/riwayat
+      └── /:companyId/izin
 ```
+
+The `companyId` in the URL determines which company context is active. `CompanyGuard` fetches the user's companies, finds the matching one, and sets `activeCompany`/`activeMember` in the Zustand store. Each layout guards its own role — AdminLayout redirects employees to `/:companyId/absen`, EmployeeLayout redirects admins to `/:companyId/dashboard`.
 
 ---
 
@@ -222,7 +224,7 @@ Displayed on the employee Absen page:
 
 ## CompanySelector Component
 
-Displayed in the layout header. Allows switching between companies the user belongs to. On selection, calls `setActiveCompany(company, member)` and redirects based on new role.
+Optional dropdown for quick company switching. On selection, calls `setActiveCompany(company, member)` and navigates to `/:companyId/dashboard` or `/:companyId/absen` based on role.
 
 ---
 
@@ -319,19 +321,9 @@ All forms use **React Hook Form** with **Zod** schema validation.
 
 ---
 
-## ProtectedRoute.jsx
+## CompanyGuard
 
-```jsx
-// Usage in App.jsx
-<ProtectedRoute requireAuth>             // auth only
-<ProtectedRoute requireAuth requireCompany requireRole="admin">   // admin
-<ProtectedRoute requireAuth requireCompany requireRole="employee"> // employee
-
-// Logic
-if (requireAuth && !isAuth)       → redirect /login
-if (requireCompany && !activeCompany) → redirect /company/select
-if (requireRole && activeMember?.role !== requireRole) → redirect based on actual role
-```
+Wraps all `/:companyId/*` routes. Reads `companyId` from URL params, fetches the user's company list, finds the matching company + membership, and sets `activeCompany`/`activeMember` in the Zustand store. If the company is not found or user has no membership, redirects to `/`.
 
 ---
 
@@ -354,10 +346,11 @@ formatWorkDays('1,2,3,4,5')          // → "Sen – Jum"
 1. **GPS required** — check-in/out buttons always disabled if GPS permission denied.
 2. **Radius required** — check-in/out buttons disabled if `dalamRadius === false`.
 3. **Check-out requires check-in** — check-out button only enabled after today's check-in exists.
-4. **Company context required** — all admin and employee pages require `activeCompany` to be set. If missing, redirect to `/company/select`.
-5. **Role enforcement** — `ProtectedRoute` redirects based on `activeMember.role`. Admin cannot access `/absen`; employee cannot access `/admin/*`.
+4. **Company context from URL** — the `companyId` URL param determines the active company. `CompanyGuard` resolves it and sets the store. If no valid company, redirect to `/`.
+5. **Role enforcement** — AdminLayout redirects employees; EmployeeLayout redirects admins. Role is determined by the user's membership in the URL's company.
 6. **Backend is authoritative** — client-side GPS check is UI feedback only. Always handle backend 4xx rejection gracefully with user-friendly error messages.
-7. **Company switch** — switching active company via `CompanySelector` clears current route state and redirects to the correct home for the new role.
+7. **Company switch** — navigating to a different `/:companyId/...` URL triggers CompanyGuard to resolve the new company context. The Home page (`/`) shows all companies.
+8. **Home page** — `/` shows the user's company list with role badges, a create-company button, and a join-company form.
 
 ---
 
@@ -376,5 +369,6 @@ VITE_APP_NAME=Ceklog
 - Distance unit: always **meters** in API responses and UI display.
 - Use `TanStack Query` for all data fetching — no raw `useEffect` for API calls.
 - Keep geolocation logic inside `useGeolocation.js` — never call `navigator.geolocation` directly in components.
-- `ProtectedRoute` reads role from `activeMember` in Zustand store — never from `localStorage` directly.
-- Company ID for API calls always comes from `activeCompany.id` in the store — never hardcoded or from URL params.
+- Company ID for API calls comes from `activeCompany.id` in the store (set by CompanyGuard from the URL param).
+- All company-scoped routes use the `/:companyId/` prefix. Navigation between companies means changing the URL prefix.
+- The same user can be admin in one company and employee in another — the layout and available pages adapt per company.

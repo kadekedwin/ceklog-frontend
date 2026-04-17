@@ -1,8 +1,8 @@
+import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
-import { AuthRedirect } from './AuthRedirect'
 
 export function PublicRoute({ children }) {
   const token = useAuthStore((s) => s.token)
-  if (token) return <AuthRedirect />
+  if (token) return <Navigate to="/" replace />
   return children
 }

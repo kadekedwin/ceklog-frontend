@@ -49,6 +49,7 @@ export const companyApi = {
   update: (id, payload) =>
     api.put(`/companies/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/companies/${id}`).then((r) => r.data),
+  join: (code) => api.post('/companies/join', { code }).then((r) => r.data),
 }
 
 export const memberApi = {
