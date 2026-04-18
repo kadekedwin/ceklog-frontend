@@ -1,4 +1,21 @@
-const WITA = 'Asia/Makassar'
+import { useAuthStore } from '../stores/authStore'
+
+const DEFAULT_TIMEZONE = 'Asia/Makassar'
+
+const TIMEZONE_LABELS = {
+  'Asia/Jakarta': 'WIB',
+  'Asia/Pontianak': 'WIB',
+  'Asia/Makassar': 'WITA',
+  'Asia/Jayapura': 'WIT',
+}
+
+function getCompanyTimezone() {
+  return useAuthStore.getState().activeCompany?.timezone || DEFAULT_TIMEZONE
+}
+
+function getTimezoneLabel(tz) {
+  return TIMEZONE_LABELS[tz] || tz
+}
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const BULAN = [
@@ -19,22 +36,24 @@ export function formatTanggalPendek(dateStr) {
 
 export function formatJam(dateStr) {
   if (!dateStr) return '-'
+  const tz = getCompanyTimezone()
   const d = new Date(dateStr)
   return d.toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: WITA,
+    timeZone: tz,
     hour12: false,
-  }).replace(':', '.') + ' WITA'
+  }).replace(':', '.') + ' ' + getTimezoneLabel(tz)
 }
 
 export function formatJamPendek(dateStr) {
   if (!dateStr) return '-'
+  const tz = getCompanyTimezone()
   const d = new Date(dateStr)
   return d.toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: WITA,
+    timeZone: tz,
     hour12: false,
   }).replace(':', '.')
 }
@@ -81,10 +100,12 @@ export function formatWorkDays(workDays) {
 }
 
 export function hariIni() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: WITA })
+  const tz = getCompanyTimezone()
+  return new Date().toLocaleDateString('en-CA', { timeZone: tz })
 }
 
 export function hariDalamMinggu() {
+  const tz = getCompanyTimezone()
   const today = new Date()
   const day = today.getDay()
   const monday = new Date(today)
@@ -93,7 +114,7 @@ export function hariDalamMinggu() {
   for (let i = 0; i < 5; i++) {
     const d = new Date(monday)
     d.setDate(monday.getDate() + i)
-    days.push(d.toLocaleDateString('en-CA', { timeZone: WITA }))
+    days.push(d.toLocaleDateString('en-CA', { timeZone: tz }))
   }
   return days
 }

@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Loader2,
   Ruler,
+  Globe,
 } from 'lucide-react'
 
 import { Button } from '../../components/ui/Button'
@@ -44,6 +45,7 @@ const schema = z.object({
     .int('Radius harus bilangan bulat')
     .min(10, 'Radius minimal 10 meter')
     .max(5000, 'Radius maksimal 5000 meter'),
+  timezone: z.string().min(1, 'Zona waktu wajib dipilih'),
 })
 
 export default function CompanyCreate() {
@@ -62,7 +64,7 @@ export default function CompanyCreate() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { radius_meter: 100 },
+    defaultValues: { radius_meter: 100, timezone: 'Asia/Makassar' },
   })
 
   useEffect(() => {
@@ -287,6 +289,44 @@ export default function CompanyCreate() {
               error={errors.radius_meter?.message}
               {...register('radius_meter')}
             />
+          </div>
+
+          <hr className="border-black/5" />
+
+          <div className="space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
+                <Globe className="h-5 w-5 text-brand-500" strokeWidth={2.5} />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-ink">
+                  Zona Waktu
+                </h2>
+                <p className="text-sm font-medium text-ink/60">
+                  Zona waktu yang digunakan untuk jadwal dan absensi
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-ink">
+                Zona Waktu
+              </label>
+              <select
+                className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-medium text-ink outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                {...register('timezone')}
+              >
+                <option value="Asia/Jakarta">WIB — Asia/Jakarta</option>
+                <option value="Asia/Pontianak">WIB — Asia/Pontianak</option>
+                <option value="Asia/Makassar">WITA — Asia/Makassar</option>
+                <option value="Asia/Jayapura">WIT — Asia/Jayapura</option>
+              </select>
+              {errors.timezone?.message && (
+                <p className="mt-1.5 text-sm font-medium text-red-500">
+                  {errors.timezone.message}
+                </p>
+              )}
+            </div>
           </div>
 
           {serverError && (

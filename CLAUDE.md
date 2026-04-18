@@ -76,7 +76,7 @@ ceklog-frontend/
 │   │   └── authStore.js               # Zustand: user, token, activeCompany, activeMember
 │   ├── utils/
 │   │   ├── distance.js                # Haversine (client-side preview only)
-│   │   └── format.js                  # Date, time, number formatters (WITA)
+│   │   └── format.js                  # Date, time, number formatters (per-company timezone)
 │   ├── App.jsx
 │   └── main.jsx
 ├── public/
@@ -94,7 +94,7 @@ ceklog-frontend/
 {
   user: null,           // { id, name, email }
   token: null,          // Sanctum token string
-  activeCompany: null,  // { id, name, address, latitude, longitude, radius_meter }
+  activeCompany: null,  // { id, name, address, latitude, longitude, radius_meter, timezone }
   activeMember: null,   // { id, user_id, company_id, role, is_active }
 
   // Actions
@@ -281,9 +281,9 @@ Optional dropdown for quick company switching. On selection, calls `setActiveCom
 - Per-row actions: change role, activate/deactivate, remove
 
 ### Company.jsx
-- Company info cards: Informasi Umum (name, address, code) + Lokasi & Radius (lat, lng, radius)
+- Company info cards: Informasi Umum (name, address, code, timezone) + Lokasi & Radius (lat, lng, radius)
 - Interactive Leaflet map showing company location with marker + radius circle
-- Edit modal: name, address, lat/lng (map click to pick), radius
+- Edit modal: name, address, lat/lng (map click to pick), radius, timezone
 
 ---
 
@@ -320,7 +320,7 @@ All forms use **React Hook Form** with **Zod** schema validation.
 |------|--------|
 | LoginForm | email, password |
 | RegisterForm | name, email, password, password_confirmation |
-| CompanyForm | name, address, latitude, longitude, radius_meter |
+| CompanyForm | name, address, latitude, longitude, radius_meter, timezone |
 | InviteMemberForm | email, role |
 | ScheduleForm | name, start_time, end_time, work_days (checkboxes), checkin_open_before, checkin_close_after, checkout_open_before, checkout_close_after, member_ids |
 | LeaveForm | start_date, end_date, reason |
@@ -336,11 +336,11 @@ Wraps all `/:companyId/*` routes. Reads `companyId` from URL params, fetches the
 
 ## Date & Time — utils/format.js
 
-All display times use **Asia/Makassar (WITA, UTC+8)**.
+All display times use the **active company's timezone** (`activeCompany.timezone`), falling back to `Asia/Makassar` if not set. The timezone label is resolved automatically: `Asia/Jakarta` → WIB, `Asia/Makassar` → WITA, `Asia/Jayapura` → WIT.
 
 ```js
 formatTanggal('2026-04-15')          // → "Rabu, 15 April 2026"
-formatJam('2026-04-15T08:05:00Z')    // → "08.05 WITA"
+formatJam('2026-04-15T08:05:00Z')    // → "08.05 WITA" (or WIB/WIT based on company timezone)
 formatJarak(47)                       // → "47m"
 formatStatus('late')                  // → "Terlambat"
 formatWorkDays('1,2,3,4,5')          // → "Sen – Jum"
@@ -372,7 +372,7 @@ VITE_APP_NAME=Ceklog
 
 ## Notes
 
-- All times displayed in **WITA (UTC+8)** regardless of user's local timezone.
+- All times displayed in the **active company's timezone** (stored in `activeCompany.timezone`), falling back to `Asia/Makassar` (WITA) if not set. Supported: `Asia/Jakarta` (WIB), `Asia/Pontianak` (WIB), `Asia/Makassar` (WITA), `Asia/Jayapura` (WIT).
 - Distance unit: always **meters** in API responses and UI display.
 - Use `TanStack Query` for all data fetching — no raw `useEffect` for API calls.
 - Keep geolocation logic inside `useGeolocation.js` — never call `navigator.geolocation` directly in components.

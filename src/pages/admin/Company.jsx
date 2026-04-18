@@ -9,6 +9,7 @@ import {
   Pencil,
   Navigation,
   Ruler,
+  Globe,
 } from 'lucide-react'
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -36,12 +37,20 @@ const markerIcon = new L.DivIcon({
 const DEFAULT_CENTER = [-6.2, 106.816666]
 const DEFAULT_ZOOM = 15
 
+const TIMEZONE_LABELS = {
+  'Asia/Jakarta': 'WIB',
+  'Asia/Pontianak': 'WIB',
+  'Asia/Makassar': 'WITA',
+  'Asia/Jayapura': 'WIT',
+}
+
 const companySchema = z.object({
   name: z.string().min(1, 'Nama wajib diisi').max(150),
   address: z.string().optional().or(z.literal('')),
   latitude: z.string().optional().or(z.literal('')),
   longitude: z.string().optional().or(z.literal('')),
   radius_meter: z.string().optional().or(z.literal('')),
+  timezone: z.string().min(1, 'Zona waktu wajib dipilih'),
 })
 
 function MapClickHandler({ onMapClick }) {
@@ -92,6 +101,7 @@ export default function Company() {
       latitude: '',
       longitude: '',
       radius_meter: '',
+      timezone: 'Asia/Makassar',
     },
   })
 
@@ -127,6 +137,7 @@ export default function Company() {
       latitude: lat,
       longitude: lng,
       radius_meter: activeCompany?.radius_meter?.toString() || '',
+      timezone: activeCompany?.timezone || 'Asia/Makassar',
     })
     setMapPos(
       lat && lng
@@ -159,6 +170,7 @@ export default function Company() {
       latitude: values.latitude ? Number(values.latitude) : null,
       longitude: values.longitude ? Number(values.longitude) : null,
       radius_meter: values.radius_meter ? Number(values.radius_meter) : null,
+      timezone: values.timezone,
     }
     updateMutation.mutate(payload)
   }
@@ -215,6 +227,17 @@ export default function Company() {
               <span className="shrink-0 text-sm font-medium text-ink/60">Alamat</span>
               <span className="text-right text-sm font-bold text-ink max-w-[60%]">
                 {activeCompany.address || '-'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between rounded-2xl bg-cream px-4 py-3">
+              <span className="flex items-center gap-2 text-sm font-medium text-ink/60">
+                <Globe className="h-3.5 w-3.5" />
+                Zona Waktu
+              </span>
+              <span className="text-sm font-bold text-ink">
+                {activeCompany.timezone
+                  ? `${TIMEZONE_LABELS[activeCompany.timezone] || activeCompany.timezone} (${activeCompany.timezone})`
+                  : '-'}
               </span>
             </div>
             {activeCompany.code && (
@@ -406,6 +429,25 @@ export default function Company() {
             error={errors.radius_meter?.message}
             {...register('radius_meter')}
           />
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-ink">
+              Zona Waktu
+            </label>
+            <select
+              className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-medium text-ink outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+              {...register('timezone')}
+            >
+              <option value="Asia/Jakarta">WIB — Asia/Jakarta</option>
+              <option value="Asia/Pontianak">WIB — Asia/Pontianak</option>
+              <option value="Asia/Makassar">WITA — Asia/Makassar</option>
+              <option value="Asia/Jayapura">WIT — Asia/Jayapura</option>
+            </select>
+            {errors.timezone?.message && (
+              <p className="mt-1.5 text-sm font-medium text-red-500">
+                {errors.timezone.message}
+              </p>
+            )}
+          </div>
           {editError && (
             <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
               {editError}
