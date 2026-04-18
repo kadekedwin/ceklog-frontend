@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,12 +10,31 @@ import {
   Navigation,
   Ruler,
 } from 'lucide-react'
+import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { useAuthStore } from '../../stores/authStore'
 import { companyApi } from '../../services/api'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
+
+const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" fill="none">
+  <path d="M16 0C7.164 0 0 7.164 0 16c0 10 14.4 23.1 15 23.7.3.2.7.3 1 .3s.7-.1 1-.3c.6-.6 15-13.7 15-23.7C32 7.164 24.836 0 16 0z" fill="#ef4444"/>
+  <circle cx="16" cy="16" r="7" fill="white"/>
+</svg>`
+
+const markerIcon = new L.DivIcon({
+  html: markerSvg,
+  className: '',
+  iconSize: [32, 40],
+  iconAnchor: [16, 40],
+  popupAnchor: [0, -40],
+})
+
+const DEFAULT_CENTER = [-6.2, 106.816666]
+const DEFAULT_ZOOM = 15
 
 const companySchema = z.object({
   name: z.string().min(1, 'Nama wajib diisi').max(150),
@@ -25,6 +44,30 @@ const companySchema = z.object({
   radius_meter: z.string().optional().or(z.literal('')),
 })
 
+function MapClickHandler({ onMapClick }) {
+  useMapEvents({
+    click(e) {
+      onMapClick(e.latlng)
+    },
+  })
+  return null
+}
+
+function RecenterMap({ lat, lng }) {
+  const map = useMap()
+  const prevRef = useRef(null)
+  useEffect(() => {
+    if (lat && lng) {
+      const key = `${lat},${lng}`
+      if (prevRef.current !== key) {
+        prevRef.current = key
+        map.setView([lat, lng], map.getZoom())
+      }
+    }
+  }, [lat, lng, map])
+  return null
+}
+
 export default function Company() {
   const queryClient = useQueryClient()
   const activeCompany = useAuthStore((s) => s.activeCompany)
@@ -32,11 +75,14 @@ export default function Company() {
   const activeMember = useAuthStore((s) => s.activeMember)
   const [editOpen, setEditOpen] = useState(false)
   const [editError, setEditError] = useState('')
+  const [mapPos, setMapPos] = useState(null)
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(companySchema),
@@ -48,6 +94,10 @@ export default function Company() {
       radius_meter: '',
     },
   })
+
+  const watchLat = watch('latitude')
+  const watchLng = watch('longitude')
+  const watchRadius = watch('radius_meter')
 
   const updateMutation = useMutation({
     mutationFn: (payload) => companyApi.update(activeCompany.id, payload),
@@ -69,13 +119,20 @@ export default function Company() {
 
   const openEdit = () => {
     setEditError('')
+    const lat = activeCompany?.latitude?.toString() || ''
+    const lng = activeCompany?.longitude?.toString() || ''
     reset({
       name: activeCompany?.name || '',
       address: activeCompany?.address || '',
-      latitude: activeCompany?.latitude?.toString() || '',
-      longitude: activeCompany?.longitude?.toString() || '',
+      latitude: lat,
+      longitude: lng,
       radius_meter: activeCompany?.radius_meter?.toString() || '',
     })
+    setMapPos(
+      lat && lng
+        ? { lat: Number(lat), lng: Number(lng) }
+        : null
+    )
     setEditOpen(true)
   }
 
@@ -83,6 +140,15 @@ export default function Company() {
     setEditOpen(false)
     setEditError('')
     reset()
+    setMapPos(null)
+  }
+
+  const handleMapClick = (latlng) => {
+    const lat = latlng.lat.toFixed(7)
+    const lng = latlng.lng.toFixed(7)
+    setValue('latitude', lat, { shouldDirty: true })
+    setValue('longitude', lng, { shouldDirty: true })
+    setMapPos({ lat: Number(lat), lng: Number(lng) })
   }
 
   const onSubmit = (values) => {
@@ -98,6 +164,20 @@ export default function Company() {
   }
 
   if (!activeCompany) return null
+
+  const hasLocation =
+    activeCompany.latitude != null && activeCompany.longitude != null
+  const displayCenter = hasLocation
+    ? [Number(activeCompany.latitude), Number(activeCompany.longitude)]
+    : DEFAULT_CENTER
+
+  const editMapCenter = mapPos
+    ? [mapPos.lat, mapPos.lng]
+    : hasLocation
+      ? [Number(activeCompany.latitude), Number(activeCompany.longitude)]
+      : DEFAULT_CENTER
+
+  const editRadius = Number(watchRadius) || 0
 
   return (
     <div className="space-y-6">
@@ -189,6 +269,44 @@ export default function Company() {
         </Card>
       </div>
 
+      {hasLocation && (
+        <Card className="overflow-hidden p-0">
+          <div className="px-3 pt-1.5 pb-2">
+            <h3 className="text-lg font-extrabold text-ink">Peta Lokasi</h3>
+            <p className="text-sm font-medium text-ink/50">
+              {activeCompany.name}
+            </p>
+          </div>
+          <div className="h-80 px-3 pb-3">
+            <MapContainer
+              center={displayCenter}
+              zoom={DEFAULT_ZOOM}
+              scrollWheelZoom={false}
+              className="h-full w-full"
+              style={{ borderRadius: '1rem' }}
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <Marker position={displayCenter} icon={markerIcon} />
+              {activeCompany.radius_meter && (
+                <Circle
+                  center={displayCenter}
+                  radius={Number(activeCompany.radius_meter)}
+                  pathOptions={{
+                    color: '#0018f9',
+                    fillColor: '#0018f9',
+                    fillOpacity: 0.1,
+                    weight: 2,
+                  }}
+                />
+              )}
+            </MapContainer>
+          </div>
+        </Card>
+      )}
+
       <Modal
         open={editOpen}
         onClose={closeEdit}
@@ -207,6 +325,50 @@ export default function Company() {
             error={errors.address?.message}
             {...register('address')}
           />
+
+          <div className="w-full">
+            <label className="mb-2 block text-sm font-semibold text-ink">
+              Pilih Lokasi
+            </label>
+            <p className="mb-2 text-xs font-medium text-ink/40">
+              Klik pada peta untuk menentukan lokasi kantor
+            </p>
+            <div className="h-64 overflow-hidden rounded-2xl border border-black/5">
+              <MapContainer
+                center={editMapCenter}
+                zoom={DEFAULT_ZOOM}
+                className="h-full w-full"
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                <MapClickHandler onMapClick={handleMapClick} />
+                <RecenterMap
+                  lat={mapPos?.lat}
+                  lng={mapPos?.lng}
+                />
+                {mapPos && (
+                  <>
+                    <Marker position={[mapPos.lat, mapPos.lng]} icon={markerIcon} />
+                    {editRadius > 0 && (
+                      <Circle
+                        center={[mapPos.lat, mapPos.lng]}
+                        radius={editRadius}
+                        pathOptions={{
+                          color: '#0018f9',
+                          fillColor: '#0018f9',
+                          fillOpacity: 0.1,
+                          weight: 2,
+                        }}
+                      />
+                    )}
+                  </>
+                )}
+              </MapContainer>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Latitude"
@@ -214,7 +376,13 @@ export default function Company() {
               step="any"
               placeholder="-6.200000"
               error={errors.latitude?.message}
-              {...register('latitude')}
+              {...register('latitude', {
+                onChange: (e) => {
+                  const lat = Number(e.target.value)
+                  const lng = Number(watchLng)
+                  if (lat && lng) setMapPos({ lat, lng })
+                },
+              })}
             />
             <Input
               label="Longitude"
@@ -222,7 +390,13 @@ export default function Company() {
               step="any"
               placeholder="106.816666"
               error={errors.longitude?.message}
-              {...register('longitude')}
+              {...register('longitude', {
+                onChange: (e) => {
+                  const lng = Number(e.target.value)
+                  const lat = Number(watchLat)
+                  if (lat && lng) setMapPos({ lat, lng })
+                },
+              })}
             />
           </div>
           <Input
