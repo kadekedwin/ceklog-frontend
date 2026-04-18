@@ -41,14 +41,14 @@ ceklog-frontend/
 │   │   ├── company/
 │   │   │   └── Create.jsx             # Create new company
 │   │   ├── admin/
-│   │   │   ├── Dashboard.jsx          # Stats, chart, today attendance table
-│   │   │   ├── Members.jsx            # Member list + invite + role management
-│   │   │   ├── Schedules.jsx          # Work schedule CRUD
+│   │   │   ├── Reports.jsx            # Summary + export (default admin page)
 │   │   │   ├── Attendance.jsx         # All attendance records + manual correction
 │   │   │   ├── Leaves.jsx             # Leave approval management
-│   │   │   └── Reports.jsx            # Summary + export
+│   │   │   ├── Schedules.jsx          # Work schedule CRUD + tolerance settings
+│   │   │   ├── Members.jsx            # Member list + invite + role management
+│   │   │   └── Company.jsx            # Company info + GPS location (map) + edit
 │   │   └── employee/
-│   │       ├── Absen.jsx              # Check-in/out with GPS indicator
+│   │       ├── Absen.jsx              # Check-in/out with GPS + time window indicator
 │   │       ├── Riwayat.jsx            # Own attendance history
 │   │       └── Izin.jsx               # Submit + track own leave requests
 │   ├── components/
@@ -124,7 +124,7 @@ Home page loads GET /companies → shows company list
   ├── No companies → user can create or join
   └── User clicks a company card
         ↓
-     Navigate to /:companyId/dashboard (admin) or /:companyId/absen (employee)
+     Navigate to /:companyId/reports (admin) or /:companyId/absen (employee)
         ↓
      CompanyGuard resolves company + membership → sets activeCompany/activeMember
         ↓
@@ -145,12 +145,12 @@ Home page loads GET /companies → shows company list
   ├── index                       → CompanyIndex (redirects to default page based on role)
   │
   ├── AdminLayout (role === admin)
-  │   ├── /:companyId/dashboard
-  │   ├── /:companyId/members
-  │   ├── /:companyId/schedules
+  │   ├── /:companyId/reports
   │   ├── /:companyId/attendance
   │   ├── /:companyId/leaves
-  │   └── /:companyId/reports
+  │   ├── /:companyId/schedules
+  │   ├── /:companyId/members
+  │   └── /:companyId/company
   │
   └── EmployeeLayout (role === employee)
       ├── /:companyId/absen
@@ -158,7 +158,7 @@ Home page loads GET /companies → shows company list
       └── /:companyId/izin
 ```
 
-The `companyId` in the URL determines which company context is active. `CompanyGuard` fetches the user's companies, finds the matching one, and sets `activeCompany`/`activeMember` in the Zustand store. Each layout guards its own role — AdminLayout redirects employees to `/:companyId/absen`, EmployeeLayout redirects admins to `/:companyId/dashboard`.
+The `companyId` in the URL determines which company context is active. `CompanyGuard` fetches the user's companies, finds the matching one, and sets `activeCompany`/`activeMember` in the Zustand store. Each layout guards its own role — AdminLayout redirects employees to `/:companyId/absen`, EmployeeLayout redirects admins to `/:companyId/reports`.
 
 ---
 
@@ -224,7 +224,7 @@ Displayed on the employee Absen page:
 
 ## CompanySelector Component
 
-Optional dropdown for quick company switching. On selection, calls `setActiveCompany(company, member)` and navigates to `/:companyId/dashboard` or `/:companyId/absen` based on role.
+Optional dropdown for quick company switching. On selection, calls `setActiveCompany(company, member)` and navigates to `/:companyId/reports` or `/:companyId/absen` based on role.
 
 ---
 
@@ -251,21 +251,11 @@ Optional dropdown for quick company switching. On selection, calls `setActiveCom
 
 ## Admin Pages
 
-### Dashboard.jsx
-- 4 stat cards: Hadir, Terlambat, Izin, Belum Absen
-- Bar chart (Recharts): attendance trend current week Mon–Fri
-- Company GPS info card: coordinates + radius + "Edit Lokasi" button
-- Table: today's attendance — columns: Nama, Jam Masuk, Jam Keluar, Status, Lokasi Valid
-
-### Members.jsx
-- Table: all members — columns: Nama, Email, Role, Status, Bergabung
-- Invite member button (modal: input email + role)
-- Per-row actions: change role, activate/deactivate, remove
-
-### Schedules.jsx
-- Table: all schedules — columns: Nama Jadwal, Jam Masuk, Jam Keluar, Hari Kerja
-- Create/edit schedule modal
-- `work_days` displayed as day name pills (Sen, Sel, Rab, etc.)
+### Reports.jsx (default admin page)
+- Month/year filter
+- 4 summary stat cards: Total Hadir, Terlambat, Absen, Izin
+- Per-employee table: Nama, Role, Hadir, Terlambat, Absen, Izin
+- Export buttons: CSV / Excel
 
 ### Attendance.jsx
 - Filterable table: date range + member filter
@@ -277,20 +267,37 @@ Optional dropdown for quick company switching. On selection, calls `setActiveCom
 - Columns: Nama, Tanggal Mulai, Tanggal Selesai, Alasan, Status
 - Per-row actions: Approve, Reject
 
-### Reports.jsx
-- Month/year filter
-- Summary stats: total present, late, absent, leave per employee
-- Export button: CSV/Excel
+### Schedules.jsx
+- Table: all schedules — columns: Nama Jadwal, Jam Masuk, Jam Keluar, Hari Kerja, Toleransi, Anggota
+- Create/edit schedule modal with tolerance fields
+- `work_days` displayed as day name pills (Sen, Sel, Rab, etc.)
+- Tolerance fields (in minutes): checkin_open_before, checkin_close_after, checkout_open_before, checkout_close_after (default 30)
+- Member assignment via separate picker modal
+- Check-in/out time windows calculated from schedule time ± tolerance
+
+### Members.jsx
+- Table: all members — columns: Nama, Email, Role, Status
+- Invite member button (modal: input email + role)
+- Per-row actions: change role, activate/deactivate, remove
+
+### Company.jsx
+- Company info cards: Informasi Umum (name, address, code) + Lokasi & Radius (lat, lng, radius)
+- Interactive Leaflet map showing company location with marker + radius circle
+- Edit modal: name, address, lat/lng (map click to pick), radius
 
 ---
 
 ## Employee Pages
 
 ### Absen.jsx
-- Employee name, jabatan (from activeMember), today's date
-- `LocationIndicator` component
-- Check-in button (green) — disabled if outside radius or GPS denied
-- Check-out button (red) — disabled if not yet checked in today
+- Employee name, role, today's date
+- Shows "Belum Ada Jadwal" if no schedule assigned to member
+- Shows "Hari Libur" if today is not in schedule's work_days
+- Shows "Sedang Izin" / "Menunggu Persetujuan Izin" if leave covers today
+- `LocationIndicator` component (GPS status + radius visual)
+- Check-in button — disabled if outside radius, GPS denied, no schedule, or outside time window
+- Check-out button — disabled if not yet checked in today or outside time window
+- Time window info from schedule tolerance: checkin window (start_time ± tolerance), checkout window (end_time ± tolerance)
 - Schedule info: "Jam Masuk: 08.00 · Jam Pulang: 17.00"
 - Last 7 days attendance history list
 
@@ -315,7 +322,7 @@ All forms use **React Hook Form** with **Zod** schema validation.
 | RegisterForm | name, email, password, password_confirmation |
 | CompanyForm | name, address, latitude, longitude, radius_meter |
 | InviteMemberForm | email, role |
-| ScheduleForm | name, start_time, end_time, work_days (checkboxes) |
+| ScheduleForm | name, start_time, end_time, work_days (checkboxes), checkin_open_before, checkin_close_after, checkout_open_before, checkout_close_after, member_ids |
 | LeaveForm | start_date, end_date, reason |
 | AttendanceCorrectionForm | status, note |
 

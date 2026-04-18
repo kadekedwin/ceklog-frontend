@@ -240,13 +240,36 @@ export default function Absen() {
           </>
         )}
 
-        {schedule && !isHoliday && !isOnLeave && (
-          <div className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-ink/40">
-            <Clock className="h-4 w-4" />
-            Jam Masuk: {schedule.start_time?.slice(0, 5).replace(':', '.')} ·
-            Jam Pulang: {schedule.end_time?.slice(0, 5).replace(':', '.')}
-          </div>
-        )}
+        {schedule && !noSchedule && !isHoliday && !isOnLeave && (() => {
+          const startTime = schedule.start_time?.slice(0, 5) || ''
+          const endTime = schedule.end_time?.slice(0, 5) || ''
+          const cib = schedule.checkin_open_before ?? 30
+          const cca = schedule.checkin_close_after ?? 30
+          const cob = schedule.checkout_open_before ?? 30
+          const coca = schedule.checkout_close_after ?? 30
+
+          const offsetTime = (time, minutes) => {
+            if (!time) return ''
+            const [h, m] = time.split(':').map(Number)
+            const total = h * 60 + m + minutes
+            const hh = String(Math.floor(((total % 1440) + 1440) % 1440 / 60)).padStart(2, '0')
+            const mm = String(((total % 1440) + 1440) % 1440 % 60).padStart(2, '0')
+            return `${hh}.${mm}`
+          }
+
+          return (
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-center gap-2 text-sm font-medium text-ink/40">
+                <Clock className="h-4 w-4" />
+                Jam Masuk: {startTime.replace(':', '.')} · Jam Pulang: {endTime.replace(':', '.')}
+              </div>
+              <div className="flex justify-center gap-4 text-xs font-medium text-ink/30">
+                <span>Check-in: {offsetTime(startTime, -cib)} – {offsetTime(startTime, cca)}</span>
+                <span>Check-out: {offsetTime(endTime, -cob)} – {offsetTime(endTime, coca)}</span>
+              </div>
+            </div>
+          )
+        })()}
       </Card>
 
       <Card>

@@ -37,6 +37,10 @@ const scheduleSchema = z.object({
   work_days: z
     .array(z.number())
     .min(1, 'Pilih minimal 1 hari kerja'),
+  checkin_open_before: z.string().optional().or(z.literal('')),
+  checkin_close_after: z.string().optional().or(z.literal('')),
+  checkout_open_before: z.string().optional().or(z.literal('')),
+  checkout_close_after: z.string().optional().or(z.literal('')),
   member_ids: z.array(z.number()).optional(),
 })
 
@@ -172,7 +176,7 @@ export default function Schedules() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(scheduleSchema),
-    defaultValues: { name: '', start_time: '', end_time: '', work_days: [], member_ids: [] },
+    defaultValues: { name: '', start_time: '', end_time: '', work_days: [], checkin_open_before: '', checkin_close_after: '', checkout_open_before: '', checkout_close_after: '', member_ids: [] },
   })
 
   const watchedMemberIds = watch('member_ids') || []
@@ -180,7 +184,7 @@ export default function Schedules() {
   const openCreate = () => {
     setEditing(null)
     setFormError('')
-    reset({ name: '', start_time: '', end_time: '', work_days: [], member_ids: [] })
+    reset({ name: '', start_time: '', end_time: '', work_days: [], checkin_open_before: '', checkin_close_after: '', checkout_open_before: '', checkout_close_after: '', member_ids: [] })
     setModalOpen(true)
   }
 
@@ -193,6 +197,10 @@ export default function Schedules() {
       start_time: schedule.start_time?.slice(0, 5) || '',
       end_time: schedule.end_time?.slice(0, 5) || '',
       work_days: parseWorkDays(schedule.work_days),
+      checkin_open_before: schedule.checkin_open_before?.toString() || '',
+      checkin_close_after: schedule.checkin_close_after?.toString() || '',
+      checkout_open_before: schedule.checkout_open_before?.toString() || '',
+      checkout_close_after: schedule.checkout_close_after?.toString() || '',
       member_ids: currentMemberIds,
     })
     setModalOpen(true)
@@ -232,6 +240,10 @@ export default function Schedules() {
         start_time: payload.start_time,
         end_time: payload.end_time,
         work_days: payload.work_days.join(','),
+        checkin_open_before: payload.checkin_open_before ? Number(payload.checkin_open_before) : undefined,
+        checkin_close_after: payload.checkin_close_after ? Number(payload.checkin_close_after) : undefined,
+        checkout_open_before: payload.checkout_open_before ? Number(payload.checkout_open_before) : undefined,
+        checkout_close_after: payload.checkout_close_after ? Number(payload.checkout_close_after) : undefined,
         member_ids: payload.member_ids,
       }
       if (editing) return scheduleApi.update(companyId, editing.id, body)
@@ -454,6 +466,48 @@ export default function Schedules() {
               </div>
             )}
           />
+          <div className="w-full">
+            <label className="mb-2 block text-sm font-semibold text-ink">
+              Toleransi Check-in (menit)
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+              <Input
+                label="Buka sebelum"
+                type="number"
+                placeholder="30"
+                error={errors.checkin_open_before?.message}
+                {...register('checkin_open_before')}
+              />
+              <Input
+                label="Tutup setelah"
+                type="number"
+                placeholder="30"
+                error={errors.checkin_close_after?.message}
+                {...register('checkin_close_after')}
+              />
+            </div>
+          </div>
+          <div className="w-full">
+            <label className="mb-2 block text-sm font-semibold text-ink">
+              Toleransi Check-out (menit)
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+              <Input
+                label="Buka sebelum"
+                type="number"
+                placeholder="30"
+                error={errors.checkout_open_before?.message}
+                {...register('checkout_open_before')}
+              />
+              <Input
+                label="Tutup setelah"
+                type="number"
+                placeholder="30"
+                error={errors.checkout_close_after?.message}
+                {...register('checkout_close_after')}
+              />
+            </div>
+          </div>
           <div className="w-full">
             <label className="mb-2 block text-sm font-semibold text-ink">
               Anggota
