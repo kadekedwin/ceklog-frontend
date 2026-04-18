@@ -94,10 +94,10 @@ export default function Absen() {
 
   const leaves = extractList(leaveData)
   const todayLeave = leaves.find((l) => {
-    if (l.status !== 'approved') return false
-    const start = l.start_date
-    const end = l.end_date
-    return today >= start && today <= end
+    if (l.status === 'rejected') return false
+    const start = l.start_date?.slice(0, 10)
+    const end = l.end_date?.slice(0, 10)
+    return start && end && today >= start && today <= end
   })
   const isOnLeave = !!todayLeave
 
@@ -167,15 +167,17 @@ export default function Absen() {
           </div>
         ) : isOnLeave ? (
           <div className="mt-8 flex flex-col items-center gap-4">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-blue-50">
-              <TreePalm className="h-12 w-12 text-blue-500" strokeWidth={1.5} />
+            <div className={`flex h-24 w-24 items-center justify-center rounded-full ${todayLeave.status === 'approved' ? 'bg-blue-50' : 'bg-amber-50'}`}>
+              <TreePalm className={`h-12 w-12 ${todayLeave.status === 'approved' ? 'text-blue-500' : 'text-amber-500'}`} strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-ink">Sedang Izin</h2>
+              <h2 className="text-xl font-extrabold text-ink">
+                {todayLeave.status === 'approved' ? 'Sedang Izin' : 'Menunggu Persetujuan Izin'}
+              </h2>
               <p className="mt-1 text-sm font-medium text-ink/50">
-                {todayLeave.reason || 'Anda memiliki izin yang disetujui untuk hari ini.'}
+                {todayLeave.reason || (todayLeave.status === 'approved' ? 'Izin Anda telah disetujui untuk hari ini.' : 'Pengajuan izin Anda sedang menunggu persetujuan admin.')}
               </p>
-              <Badge variant="blue" className="mt-3">
+              <Badge variant={todayLeave.status === 'approved' ? 'blue' : 'yellow'} className="mt-3">
                 {todayLeave.start_date} — {todayLeave.end_date}
               </Badge>
             </div>
