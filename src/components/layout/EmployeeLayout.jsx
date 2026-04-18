@@ -12,7 +12,7 @@ export default function EmployeeLayout() {
   const logout = useAuthStore((s) => s.logout)
 
   if (activeMember?.role === 'admin') {
-    return <Navigate to={`/${companyId}/dashboard`} replace />
+    return <Navigate to={`/${companyId}/reports`} replace />
   }
 
   const NAV = [

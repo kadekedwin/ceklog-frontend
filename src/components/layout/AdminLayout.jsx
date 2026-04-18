@@ -8,7 +8,6 @@ import {
   Navigate,
 } from 'react-router-dom'
 import {
-  LayoutDashboard,
   Users,
   CalendarClock,
   ClipboardList,
@@ -25,12 +24,11 @@ import { useAuthStore } from '../../stores/authStore'
 import { authApi } from '../../services/api'
 
 const NAV_ITEMS = [
-  { path: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { path: 'members', label: 'Anggota', icon: Users },
-  { path: 'schedules', label: 'Jadwal', icon: CalendarClock },
+  { path: 'reports', label: 'Laporan', icon: BarChart3 },
   { path: 'attendance', label: 'Absensi', icon: ClipboardList },
   { path: 'leaves', label: 'Izin', icon: FileText },
-  { path: 'reports', label: 'Laporan', icon: BarChart3 },
+  { path: 'schedules', label: 'Jadwal', icon: CalendarClock },
+  { path: 'members', label: 'Anggota', icon: Users },
   { path: 'company', label: 'Perusahaan', icon: Building2 },
 ]
 

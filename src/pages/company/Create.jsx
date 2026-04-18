@@ -93,7 +93,7 @@ export default function CompanyCreate() {
         return
       }
       setActiveCompany(company, member)
-      navigate(`/${company.id}/dashboard`, { replace: true })
+      navigate(`/${company.id}/reports`, { replace: true })
     },
     onError: (err) => {
       const data = err?.response?.data

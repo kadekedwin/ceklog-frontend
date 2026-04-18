@@ -6,7 +6,7 @@ export default function CompanyIndex() {
   const role = useAuthStore((s) => s.activeMember?.role)
   return (
     <Navigate
-      to={`/${companyId}/${role === 'admin' ? 'dashboard' : 'absen'}`}
+      to={`/${companyId}/${role === 'admin' ? 'reports' : 'absen'}`}
       replace
     />
   )

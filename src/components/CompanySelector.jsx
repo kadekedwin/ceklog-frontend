@@ -50,7 +50,7 @@ export function CompanySelector() {
     setActiveCompany(company, member)
     setOpen(false)
     navigate(
-      `/${company.id}/${role === 'admin' ? 'dashboard' : 'absen'}`,
+      `/${company.id}/${role === 'admin' ? 'reports' : 'absen'}`,
       { replace: true }
     )
   }

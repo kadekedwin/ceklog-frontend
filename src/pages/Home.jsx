@@ -72,7 +72,7 @@ export default function Home() {
     const company = item.company ?? item
     const role =
       item.role ?? item.pivot?.role ?? item.member?.role ?? 'employee'
-    navigate(`/${company.id}/${role === 'admin' ? 'dashboard' : 'absen'}`)
+    navigate(`/${company.id}/${role === 'admin' ? 'reports' : 'absen'}`)
   }
 
   const handleJoin = (e) => {

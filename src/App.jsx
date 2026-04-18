@@ -7,12 +7,12 @@ import CompanyGuard from './components/CompanyGuard'
 import CompanyIndex from './components/CompanyIndex'
 import AdminLayout from './components/layout/AdminLayout'
 import EmployeeLayout from './components/layout/EmployeeLayout'
-import Dashboard from './pages/admin/Dashboard'
 import Members from './pages/admin/Members'
 import Schedules from './pages/admin/Schedules'
 import Attendance from './pages/admin/Attendance'
 import Leaves from './pages/admin/Leaves'
 import Company from './pages/admin/Company'
+import Reports from './pages/admin/Reports'
 import Absen from './pages/employee/Absen'
 import Izin from './pages/employee/Izin'
 import { PublicRoute } from './components/PublicRoute'
@@ -42,11 +42,11 @@ export default function App() {
         <Route path="/:companyId" element={<CompanyGuard />}>
           <Route index element={<CompanyIndex />} />
           <Route element={<AdminLayout />}>
-            <Route path="dashboard" element={<Dashboard />} />
             <Route path="members" element={<Members />} />
             <Route path="schedules" element={<Schedules />} />
             <Route path="attendance" element={<Attendance />} />
             <Route path="leaves" element={<Leaves />} />
+            <Route path="reports" element={<Reports />} />
             <Route path="company" element={<Company />} />
           </Route>
           <Route element={<EmployeeLayout />}>
