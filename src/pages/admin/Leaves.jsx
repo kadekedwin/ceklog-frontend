@@ -12,6 +12,7 @@ import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table'
+import { formatTanggal } from '../../utils/format'
 
 function extractList(data) {
   if (!data) return []
@@ -136,8 +137,8 @@ export default function Leaves() {
                 return (
                   <Tr key={l.id}>
                     <Td className="font-bold text-ink">{name}</Td>
-                    <Td>{l.start_date || '-'}</Td>
-                    <Td>{l.end_date || '-'}</Td>
+                    <Td>{l.start_date ? formatTanggal(l.start_date) : '-'}</Td>
+                    <Td>{l.end_date ? formatTanggal(l.end_date) : '-'}</Td>
                     <Td>
                       <span className="text-ink/60">{l.reason || '-'}</span>
                     </Td>

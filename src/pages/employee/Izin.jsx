@@ -17,6 +17,7 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table'
 import { Modal } from '../../components/ui/Modal'
+import { formatTanggal } from '../../utils/format'
 
 function extractList(data) {
   if (!data) return []
@@ -157,7 +158,7 @@ export default function Izin() {
               {leaves.map((l) => (
                 <Tr key={l.id}>
                   <Td className="font-bold text-ink">
-                    {l.start_date}{l.end_date && l.end_date !== l.start_date ? ` — ${l.end_date}` : ''}
+                    {formatTanggal(l.start_date)}{l.end_date && l.end_date?.slice(0, 10) !== l.start_date?.slice(0, 10) ? ` — ${formatTanggal(l.end_date)}` : ''}
                   </Td>
                   <Td>
                     <span className="text-ink/60">{l.reason || '-'}</span>

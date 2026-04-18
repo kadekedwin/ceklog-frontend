@@ -178,7 +178,7 @@ export default function Absen() {
                 {todayLeave.reason || (todayLeave.status === 'approved' ? 'Izin Anda telah disetujui untuk hari ini.' : 'Pengajuan izin Anda sedang menunggu persetujuan admin.')}
               </p>
               <Badge variant={todayLeave.status === 'approved' ? 'blue' : 'yellow'} className="mt-3">
-                {todayLeave.start_date} — {todayLeave.end_date}
+                {formatTanggal(todayLeave.start_date)} — {formatTanggal(todayLeave.end_date)}
               </Badge>
             </div>
           </div>

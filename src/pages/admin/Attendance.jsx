@@ -211,7 +211,7 @@ export default function Attendance() {
                 return (
                   <Tr key={r.id}>
                     <Td className="font-bold text-ink">{name}</Td>
-                    <Td>{r.date || '-'}</Td>
+                    <Td>{r.date ? formatTanggal(r.date) : '-'}</Td>
                     <Td>{formatJamPendek(r.check_in_time)}</Td>
                     <Td>{formatJamPendek(r.check_out_time)}</Td>
                     <Td>
@@ -259,7 +259,7 @@ export default function Attendance() {
               {correcting.member?.user?.name || correcting.user?.name || '-'}
             </p>
             <p className="text-xs font-medium text-ink/50">
-              {correcting.date} · Masuk: {formatJamPendek(correcting.check_in_time)} · Keluar: {formatJamPendek(correcting.check_out_time)}
+              {correcting.date ? formatTanggal(correcting.date) : '-'} · Masuk: {formatJamPendek(correcting.check_in_time)} · Keluar: {formatJamPendek(correcting.check_out_time)}
             </p>
           </div>
         )}
