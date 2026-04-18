@@ -15,6 +15,7 @@ import Company from './pages/admin/Company'
 import Reports from './pages/admin/Reports'
 import Absen from './pages/employee/Absen'
 import Izin from './pages/employee/Izin'
+import Riwayat from './pages/employee/Riwayat'
 import { PublicRoute } from './components/PublicRoute'
 
 export default function App() {
@@ -51,6 +52,7 @@ export default function App() {
           </Route>
           <Route element={<EmployeeLayout />}>
             <Route path="absen" element={<Absen />} />
+            <Route path="riwayat" element={<Riwayat />} />
             <Route path="izin" element={<Izin />} />
           </Route>
         </Route>
