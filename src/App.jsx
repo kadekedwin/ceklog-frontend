@@ -11,7 +11,9 @@ import Dashboard from './pages/admin/Dashboard'
 import Members from './pages/admin/Members'
 import Schedules from './pages/admin/Schedules'
 import Attendance from './pages/admin/Attendance'
+import Leaves from './pages/admin/Leaves'
 import Absen from './pages/employee/Absen'
+import Izin from './pages/employee/Izin'
 import { PublicRoute } from './components/PublicRoute'
 
 export default function App() {
@@ -43,9 +45,11 @@ export default function App() {
             <Route path="members" element={<Members />} />
             <Route path="schedules" element={<Schedules />} />
             <Route path="attendance" element={<Attendance />} />
+            <Route path="leaves" element={<Leaves />} />
           </Route>
           <Route element={<EmployeeLayout />}>
             <Route path="absen" element={<Absen />} />
+            <Route path="izin" element={<Izin />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
