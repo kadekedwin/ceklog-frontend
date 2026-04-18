@@ -7,6 +7,7 @@ import {
   Clock,
   PartyPopper,
   TreePalm,
+  CalendarOff,
 } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
 import { attendanceApi, scheduleApi, leaveApi } from '../../services/api'
@@ -63,6 +64,7 @@ export default function Absen() {
   const hasCheckedIn = !!todayRecord?.check_in
   const hasCheckedOut = !!todayRecord?.check_out
 
+  const userId = user?.id
   const memberId = activeMember?.id
   const { data: scheduleData } = useQuery({
     queryKey: ['schedules', companyId],
@@ -72,7 +74,9 @@ export default function Absen() {
 
   const schedules = extractList(scheduleData)
   const schedule = schedules.find((s) =>
-    (s.members || []).some((m) => m.id === memberId)
+    (s.members || []).some(
+      (m) => m.id === memberId || m.user_id === userId
+    )
   ) || null
 
   const todayDay = getTodayDayNumber()
@@ -118,8 +122,9 @@ export default function Absen() {
     },
   })
 
+  const noSchedule = !schedule
   const canCheckIn =
-    status === 'granted' && dalamRadius && !hasCheckedIn && !isHoliday && !isOnLeave
+    status === 'granted' && dalamRadius && !hasCheckedIn && !isHoliday && !isOnLeave && !noSchedule
   const canCheckOut =
     status === 'granted' && dalamRadius && hasCheckedIn && !hasCheckedOut
 
@@ -135,7 +140,19 @@ export default function Absen() {
           {formatTanggal(today)}
         </p>
 
-        {isHoliday ? (
+        {noSchedule ? (
+          <div className="mt-8 flex flex-col items-center gap-4">
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
+              <CalendarOff className="h-12 w-12 text-ink/30" strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold text-ink">Belum Ada Jadwal</h2>
+              <p className="mt-1 text-sm font-medium text-ink/50">
+                Anda belum ditugaskan ke jadwal kerja. Hubungi admin untuk pengaturan jadwal.
+              </p>
+            </div>
+          </div>
+        ) : isHoliday ? (
           <div className="mt-8 flex flex-col items-center gap-4">
             <div className="flex h-24 w-24 items-center justify-center rounded-full bg-amber-50">
               <PartyPopper className="h-12 w-12 text-amber-500" strokeWidth={1.5} />
