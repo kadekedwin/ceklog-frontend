@@ -20,6 +20,7 @@ import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
+import { TimezoneSelect } from '../../components/ui/TimezoneSelect'
 
 const markerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" fill="none">
   <path d="M16 0C7.164 0 0 7.164 0 16c0 10 14.4 23.1 15 23.7.3.2.7.3 1 .3s.7-.1 1-.3c.6-.6 15-13.7 15-23.7C32 7.164 24.836 0 16 0z" fill="#ef4444"/>
@@ -429,25 +430,11 @@ export default function Company() {
             error={errors.radius_meter?.message}
             {...register('radius_meter')}
           />
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-ink">
-              Zona Waktu
-            </label>
-            <select
-              className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-medium text-ink outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              {...register('timezone')}
-            >
-              <option value="Asia/Jakarta">WIB — Asia/Jakarta</option>
-              <option value="Asia/Pontianak">WIB — Asia/Pontianak</option>
-              <option value="Asia/Makassar">WITA — Asia/Makassar</option>
-              <option value="Asia/Jayapura">WIT — Asia/Jayapura</option>
-            </select>
-            {errors.timezone?.message && (
-              <p className="mt-1.5 text-sm font-medium text-red-500">
-                {errors.timezone.message}
-              </p>
-            )}
-          </div>
+          <TimezoneSelect
+            label="Zona Waktu"
+            error={errors.timezone?.message}
+            {...register('timezone')}
+          />
           {editError && (
             <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
               {editError}

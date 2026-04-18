@@ -19,6 +19,7 @@ import {
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Textarea } from '../../components/ui/Textarea'
+import { TimezoneSelect } from '../../components/ui/TimezoneSelect'
 import { companyApi, authApi } from '../../services/api'
 import { useAuthStore } from '../../stores/authStore'
 import { useGeolocation } from '../../hooks/useGeolocation'
@@ -308,25 +309,11 @@ export default function CompanyCreate() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-ink">
-                Zona Waktu
-              </label>
-              <select
-                className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-medium text-ink outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                {...register('timezone')}
-              >
-                <option value="Asia/Jakarta">WIB — Asia/Jakarta</option>
-                <option value="Asia/Pontianak">WIB — Asia/Pontianak</option>
-                <option value="Asia/Makassar">WITA — Asia/Makassar</option>
-                <option value="Asia/Jayapura">WIT — Asia/Jayapura</option>
-              </select>
-              {errors.timezone?.message && (
-                <p className="mt-1.5 text-sm font-medium text-red-500">
-                  {errors.timezone.message}
-                </p>
-              )}
-            </div>
+            <TimezoneSelect
+              label="Zona Waktu"
+              error={errors.timezone?.message}
+              {...register('timezone')}
+            />
           </div>
 
           {serverError && (
