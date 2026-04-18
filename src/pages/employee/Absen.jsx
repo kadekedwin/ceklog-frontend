@@ -61,8 +61,8 @@ export default function Absen() {
   const todayRecord = history.find(
     (r) => r.date === today || r.created_at?.startsWith(today)
   )
-  const hasCheckedIn = !!todayRecord?.check_in
-  const hasCheckedOut = !!todayRecord?.check_out
+  const hasCheckedIn = !!(todayRecord?.check_in_time || todayRecord?.check_in)
+  const hasCheckedOut = !!(todayRecord?.check_out_time || todayRecord?.check_out)
 
   const userId = user?.id
   const memberId = activeMember?.id
@@ -230,8 +230,8 @@ export default function Absen() {
 
             {hasCheckedIn && (
               <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-700">
-                Masuk: {formatJam(todayRecord.check_in)}
-                {hasCheckedOut && ` · Keluar: ${formatJam(todayRecord.check_out)}`}
+                Masuk: {formatJam(todayRecord.check_in_time || todayRecord.check_in)}
+                {hasCheckedOut && ` · Keluar: ${formatJam(todayRecord.check_out_time || todayRecord.check_out)}`}
               </div>
             )}
           </>
@@ -268,9 +268,9 @@ export default function Absen() {
                     {formatTanggal(r.date || r.created_at)}
                   </p>
                   <p className="mt-0.5 text-xs font-medium text-ink/40">
-                    {r.check_in ? formatJamPendek(r.check_in) : '-'}
+                    {(r.check_in_time || r.check_in) ? formatJamPendek(r.check_in_time || r.check_in) : '-'}
                     {' — '}
-                    {r.check_out ? formatJamPendek(r.check_out) : '-'}
+                    {(r.check_out_time || r.check_out) ? formatJamPendek(r.check_out_time || r.check_out) : '-'}
                   </p>
                 </div>
                 <StatusBadge status={r.status} />

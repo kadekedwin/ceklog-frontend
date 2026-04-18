@@ -189,8 +189,8 @@ function TodayTable({ records }) {
               <Td className="font-bold text-ink">
                 {r.user?.name || r.member?.user?.name || r.name || '-'}
               </Td>
-              <Td>{formatJamPendek(r.check_in)}</Td>
-              <Td>{formatJamPendek(r.check_out)}</Td>
+              <Td>{formatJamPendek(r.check_in_time || r.check_in)}</Td>
+              <Td>{formatJamPendek(r.check_out_time || r.check_out)}</Td>
               <Td>
                 <StatusBadge status={r.status} />
               </Td>
