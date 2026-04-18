@@ -1,7 +1,6 @@
 import { NavLink, Outlet, useNavigate, useParams, Navigate } from 'react-router-dom'
-import { Fingerprint, History, FileText, LogOut, Clock, Home } from 'lucide-react'
+import { Fingerprint, History, FileText, Clock, Home } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
-import { authApi } from '../../services/api'
 
 export default function EmployeeLayout() {
   const { companyId } = useParams()
@@ -9,7 +8,6 @@ export default function EmployeeLayout() {
   const user = useAuthStore((s) => s.user)
   const activeMember = useAuthStore((s) => s.activeMember)
   const activeCompany = useAuthStore((s) => s.activeCompany)
-  const logout = useAuthStore((s) => s.logout)
 
   if (activeMember?.role === 'admin') {
     return <Navigate to={`/${companyId}/reports`} replace />
@@ -20,16 +18,6 @@ export default function EmployeeLayout() {
     { to: `/${companyId}/riwayat`, label: 'Riwayat', icon: History },
     { to: `/${companyId}/izin`, label: 'Izin', icon: FileText },
   ]
-
-  const handleLogout = async () => {
-    try {
-      await authApi.logout()
-    } catch {
-      void 0
-    }
-    logout()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <div className="flex min-h-screen flex-col bg-cream">
@@ -80,10 +68,10 @@ export default function EmployeeLayout() {
         </div>
 
         <button
-          onClick={handleLogout}
+          onClick={() => navigate('/')}
           className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-cream hover:text-ink"
         >
-          <LogOut className="h-5 w-5" strokeWidth={2} />
+          <Home className="h-5 w-5" strokeWidth={2} />
         </button>
       </header>
 
