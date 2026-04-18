@@ -16,6 +16,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from '../../components/ui/Table'
 function extractList(data) {
   if (!data) return []
   if (Array.isArray(data)) return data
+  if (Array.isArray(data.data?.data)) return data.data.data
   if (Array.isArray(data.data)) return data.data
   return []
 }
