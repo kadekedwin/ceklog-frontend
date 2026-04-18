@@ -9,15 +9,37 @@ import {
   TreePalm,
   CalendarOff,
 } from 'lucide-react'
+import { MapContainer, TileLayer, Marker, Circle } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { useAuthStore } from '../../stores/authStore'
 import { attendanceApi, scheduleApi, leaveApi } from '../../services/api'
 import { useGeolocation } from '../../hooks/useGeolocation'
-import { LocationIndicator } from '../../components/LocationIndicator'
 import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
-import { formatTanggal, formatJam, formatJamPendek, hariIni } from '../../utils/format'
+import { formatTanggal, formatJam, formatJamPendek, formatJarak, hariIni } from '../../utils/format'
+
+const companyIcon = new L.DivIcon({
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" fill="none">
+    <path d="M16 0C7.164 0 0 7.164 0 16c0 10 14.4 23.1 15 23.7.3.2.7.3 1 .3s.7-.1 1-.3c.6-.6 15-13.7 15-23.7C32 7.164 24.836 0 16 0z" fill="#ef4444"/>
+    <circle cx="16" cy="16" r="7" fill="white"/>
+  </svg>`,
+  className: '',
+  iconSize: [32, 40],
+  iconAnchor: [16, 40],
+})
+
+const userIcon = new L.DivIcon({
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="10" fill="#3b82f6" stroke="white" stroke-width="3"/>
+    <circle cx="12" cy="12" r="4" fill="white"/>
+  </svg>`,
+  className: '',
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
+})
 
 function extractList(data) {
   if (!data) return []
@@ -185,11 +207,65 @@ export default function Absen() {
         ) : (
           <>
             <div className="mt-8">
-              <LocationIndicator
-                status={status}
-                jarak={jarak}
-                dalamRadius={dalamRadius}
-              />
+              {status === 'loading' || status === 'idle' ? (
+                <div className="flex h-48 items-center justify-center rounded-2xl border border-black/5 bg-cream/30">
+                  <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+                </div>
+              ) : status === 'denied' || status === 'error' ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-center text-sm font-medium text-red-600">
+                  GPS tidak aktif. Aktifkan izin lokasi pada browser untuk absensi.
+                </div>
+              ) : coords && activeCompany?.latitude != null && activeCompany?.longitude != null ? (
+              <div className="overflow-hidden rounded-2xl border border-black/5">
+                <MapContainer
+                  center={[Number(activeCompany.latitude), Number(activeCompany.longitude)]}
+                  zoom={16}
+                  scrollWheelZoom={false}
+                  dragging={false}
+                  className="h-48 w-full"
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <Marker
+                    position={[Number(activeCompany.latitude), Number(activeCompany.longitude)]}
+                    icon={companyIcon}
+                  />
+                  {activeCompany.radius_meter && (
+                    <Circle
+                      center={[Number(activeCompany.latitude), Number(activeCompany.longitude)]}
+                      radius={Number(activeCompany.radius_meter)}
+                      pathOptions={{
+                        color: '#10b981',
+                        fillColor: '#10b981',
+                        fillOpacity: 0.1,
+                        weight: 2,
+                      }}
+                    />
+                  )}
+                  <Marker
+                    position={[coords.latitude, coords.longitude]}
+                    icon={userIcon}
+                  />
+                </MapContainer>
+                <div className="flex items-center justify-between bg-cream/50 px-4 py-2 text-xs font-medium text-ink/50">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" /> Kantor
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-500" /> Lokasi Anda
+                  </span>
+                </div>
+              </div>
+              ) : null}
+              {status === 'granted' && (
+                <div className="mt-3 flex justify-center">
+                  <Badge variant={dalamRadius ? 'green' : 'red'}>
+                    {dalamRadius ? 'Dalam Jangkauan' : 'Di Luar Jangkauan'} · {formatJarak(jarak)}
+                  </Badge>
+                </div>
+              )}
             </div>
 
             <button
