@@ -14,14 +14,12 @@ import {
   FileText,
   BarChart3,
   Building2,
-  LogOut,
   Clock,
   Menu,
   X,
   Home,
 } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
-import { authApi } from '../../services/api'
 
 const NAV_ITEMS = [
   { path: 'reports', label: 'Laporan', icon: BarChart3 },
@@ -39,7 +37,6 @@ export default function AdminLayout() {
   const user = useAuthStore((s) => s.user)
   const activeMember = useAuthStore((s) => s.activeMember)
   const activeCompany = useAuthStore((s) => s.activeCompany)
-  const logout = useAuthStore((s) => s.logout)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   if (activeMember?.role === 'employee') {
@@ -53,16 +50,6 @@ export default function AdminLayout() {
 
   const pageTitle =
     nav.find((n) => location.pathname.startsWith(n.to))?.label ?? ''
-
-  const handleLogout = async () => {
-    try {
-      await authApi.logout()
-    } catch {
-      void 0
-    }
-    logout()
-    navigate('/login', { replace: true })
-  }
 
   return (
     <div className="flex min-h-screen bg-cream">
@@ -139,13 +126,6 @@ export default function AdminLayout() {
           >
             <Home className="h-5 w-5" strokeWidth={2} />
             Beranda
-          </button>
-          <button
-            onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-semibold text-ink/60 transition-colors hover:bg-red-50 hover:text-red-600"
-          >
-            <LogOut className="h-5 w-5" strokeWidth={2} />
-            Keluar
           </button>
         </div>
       </aside>
