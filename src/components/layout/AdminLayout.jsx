@@ -14,6 +14,7 @@ import {
   ClipboardList,
   FileText,
   BarChart3,
+  Building2,
   LogOut,
   Clock,
   Menu,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { path: 'attendance', label: 'Absensi', icon: ClipboardList },
   { path: 'leaves', label: 'Izin', icon: FileText },
   { path: 'reports', label: 'Laporan', icon: BarChart3 },
+  { path: 'company', label: 'Perusahaan', icon: Building2 },
 ]
 
 export default function AdminLayout() {

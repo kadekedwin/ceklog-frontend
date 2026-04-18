@@ -4,7 +4,6 @@ import {
   Clock,
   FileText,
   UserX,
-  MapPin,
   Loader2,
   CheckCircle2,
   XCircle,
@@ -105,48 +104,6 @@ function WeeklyChart({ data }) {
         <div className="flex items-center gap-2">
           <div className="h-3 w-3 rounded-full bg-brand-100" />
           <span className="text-xs font-semibold text-ink/50">Hari Lain</span>
-        </div>
-      </div>
-    </Card>
-  )
-}
-
-function LocationCard() {
-  const activeCompany = useAuthStore((s) => s.activeCompany)
-
-  if (!activeCompany) return null
-
-  return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50">
-          <MapPin className="h-5 w-5 text-brand-500" strokeWidth={2.5} />
-        </div>
-        <div>
-          <h3 className="text-lg font-extrabold text-ink">Lokasi Kantor</h3>
-          <p className="text-sm font-medium text-ink/50">
-            {activeCompany.name}
-          </p>
-        </div>
-      </div>
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between rounded-2xl bg-cream px-4 py-3">
-          <span className="text-sm font-medium text-ink/60">Latitude</span>
-          <span className="text-sm font-bold text-ink">
-            {activeCompany.latitude ?? '-'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between rounded-2xl bg-cream px-4 py-3">
-          <span className="text-sm font-medium text-ink/60">Longitude</span>
-          <span className="text-sm font-bold text-ink">
-            {activeCompany.longitude ?? '-'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between rounded-2xl bg-cream px-4 py-3">
-          <span className="text-sm font-medium text-ink/60">Radius</span>
-          <span className="text-sm font-bold text-ink">
-            {activeCompany.radius_meter ?? '-'}m
-          </span>
         </div>
       </div>
     </Card>
@@ -297,12 +254,7 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <WeeklyChart data={chartData} />
-        </div>
-        <LocationCard />
-      </div>
+      <WeeklyChart data={chartData} />
 
       <TodayTable records={records} />
     </div>
