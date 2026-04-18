@@ -9,9 +9,10 @@ import {
   Trash2,
   Loader2,
   CalendarClock,
+  Users,
 } from 'lucide-react'
 import { useAuthStore } from '../../stores/authStore'
-import { scheduleApi } from '../../services/api'
+import { scheduleApi, memberApi } from '../../services/api'
 import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -36,6 +37,7 @@ const scheduleSchema = z.object({
   work_days: z
     .array(z.number())
     .min(1, 'Pilih minimal 1 hari kerja'),
+  member_ids: z.array(z.number()).optional(),
 })
 
 function extractList(data) {
@@ -55,9 +57,81 @@ function parseWorkDays(val) {
     .filter(Boolean)
 }
 
-function formatWorkDays(days) {
+function formatWorkDaysLabel(days) {
   const parsed = parseWorkDays(days)
   return DAYS.filter((d) => parsed.includes(d.value)).map((d) => d.label)
+}
+
+function MemberPickerContent({ allMembers, selected, onChange }) {
+  const allIds = allMembers.map((m) => m.id)
+  const allSelected =
+    allMembers.length > 0 && allIds.every((id) => selected.includes(id))
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-xs font-medium text-ink/40">
+          {selected.length} dari {allMembers.length} dipilih
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            if (allSelected) {
+              onChange([])
+            } else {
+              onChange(allIds)
+            }
+          }}
+          className="text-xs font-semibold text-brand-500 hover:text-brand-700"
+        >
+          {allSelected ? 'Hapus Semua' : 'Pilih Semua'}
+        </button>
+      </div>
+      <div className="space-y-1">
+        {allMembers.map((m) => {
+          const checked = selected.includes(m.id)
+          const name = m.user?.name || m.name || `#${m.id}`
+          const email = m.user?.email || m.email || ''
+          return (
+            <label
+              key={m.id}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${
+                checked ? 'bg-brand-50' : 'hover:bg-cream'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => {
+                  if (checked) {
+                    onChange(selected.filter((v) => v !== m.id))
+                  } else {
+                    onChange([...selected, m.id])
+                  }
+                }}
+                className="h-4 w-4 rounded border-black/20 text-brand-500 focus:ring-brand-200"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-ink">
+                  {name}
+                </p>
+                {email && (
+                  <p className="truncate text-xs font-medium text-ink/40">
+                    {email}
+                  </p>
+                )}
+              </div>
+            </label>
+          )
+        })}
+        {allMembers.length === 0 && (
+          <p className="py-6 text-center text-sm font-medium text-ink/40">
+            Belum ada anggota.
+          </p>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default function Schedules() {
@@ -68,6 +142,9 @@ export default function Schedules() {
   const [editing, setEditing] = useState(null)
   const [formError, setFormError] = useState('')
   const [removing, setRemoving] = useState(null)
+  const [memberPickerOpen, setMemberPickerOpen] = useState(false)
+  const [memberPickerSource, setMemberPickerSource] = useState(null)
+  const [memberPickerIds, setMemberPickerIds] = useState([])
 
   const { data, isLoading } = useQuery({
     queryKey: ['schedules', companyId],
@@ -77,32 +154,46 @@ export default function Schedules() {
 
   const schedules = extractList(data)
 
+  const { data: memberData } = useQuery({
+    queryKey: ['members', companyId],
+    queryFn: () => memberApi.list(companyId),
+    enabled: !!companyId,
+  })
+
+  const allMembers = extractList(memberData)
+
   const {
     register,
     handleSubmit,
     reset,
     control,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(scheduleSchema),
-    defaultValues: { name: '', start_time: '', end_time: '', work_days: [] },
+    defaultValues: { name: '', start_time: '', end_time: '', work_days: [], member_ids: [] },
   })
+
+  const watchedMemberIds = watch('member_ids') || []
 
   const openCreate = () => {
     setEditing(null)
     setFormError('')
-    reset({ name: '', start_time: '', end_time: '', work_days: [] })
+    reset({ name: '', start_time: '', end_time: '', work_days: [], member_ids: [] })
     setModalOpen(true)
   }
 
   const openEdit = (schedule) => {
     setEditing(schedule)
     setFormError('')
+    const currentMemberIds = (schedule.members || []).map((m) => m.id)
     reset({
       name: schedule.name,
       start_time: schedule.start_time?.slice(0, 5) || '',
       end_time: schedule.end_time?.slice(0, 5) || '',
       work_days: parseWorkDays(schedule.work_days),
+      member_ids: currentMemberIds,
     })
     setModalOpen(true)
   }
@@ -114,9 +205,35 @@ export default function Schedules() {
     reset()
   }
 
+  const openMemberPickerFromForm = () => {
+    setMemberPickerSource('form')
+    setMemberPickerIds([...watchedMemberIds])
+    setMemberPickerOpen(true)
+  }
+
+  const openMemberPickerFromTable = (scheduleId) => {
+    const schedule = schedules.find((s) => s.id === scheduleId)
+    const ids = (schedule?.members || []).map((m) => m.id)
+    setMemberPickerSource(scheduleId)
+    setMemberPickerIds(ids)
+    setMemberPickerOpen(true)
+  }
+
+  const closeMemberPicker = () => {
+    setMemberPickerOpen(false)
+    setMemberPickerSource(null)
+    setMemberPickerIds([])
+  }
+
   const saveMutation = useMutation({
     mutationFn: (payload) => {
-      const body = { ...payload, work_days: payload.work_days.join(',') }
+      const body = {
+        name: payload.name,
+        start_time: payload.start_time,
+        end_time: payload.end_time,
+        work_days: payload.work_days.join(','),
+        member_ids: payload.member_ids,
+      }
       if (editing) return scheduleApi.update(companyId, editing.id, body)
       return scheduleApi.create(companyId, body)
     },
@@ -139,9 +256,29 @@ export default function Schedules() {
     },
   })
 
+  const syncMembersMutation = useMutation({
+    mutationFn: ({ scheduleId, memberIds }) =>
+      scheduleApi.update(companyId, scheduleId, { member_ids: memberIds }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['schedules', companyId] })
+    },
+  })
+
   const onSubmit = (values) => {
     setFormError('')
     saveMutation.mutate(values)
+  }
+
+  const handleMemberPickerSave = () => {
+    if (memberPickerSource === 'form') {
+      setValue('member_ids', memberPickerIds, { shouldDirty: true })
+      closeMemberPicker()
+    } else if (typeof memberPickerSource === 'number') {
+      syncMembersMutation.mutate(
+        { scheduleId: memberPickerSource, memberIds: memberPickerIds },
+        { onSuccess: () => closeMemberPicker() }
+      )
+    }
   }
 
   if (isLoading) {
@@ -192,44 +329,57 @@ export default function Schedules() {
               <Th>Jam Masuk</Th>
               <Th>Jam Keluar</Th>
               <Th>Hari Kerja</Th>
+              <Th>Anggota</Th>
               <Th className="text-right">Aksi</Th>
             </Thead>
             <Tbody>
-              {schedules.map((s) => (
-                <Tr key={s.id}>
-                  <Td className="font-bold text-ink">{s.name}</Td>
-                  <Td>{s.start_time?.slice(0, 5) || '-'}</Td>
-                  <Td>{s.end_time?.slice(0, 5) || '-'}</Td>
-                  <Td>
-                    <div className="flex flex-wrap gap-1">
-                      {formatWorkDays(s.work_days).map((day) => (
-                        <Badge key={day} variant="blue">
-                          {day}
-                        </Badge>
-                      ))}
-                    </div>
-                  </Td>
-                  <Td>
-                    <div className="flex items-center justify-end gap-1">
+              {schedules.map((s) => {
+                const members = s.members || []
+                return (
+                  <Tr key={s.id}>
+                    <Td className="font-bold text-ink">{s.name}</Td>
+                    <Td>{s.start_time?.slice(0, 5) || '-'}</Td>
+                    <Td>{s.end_time?.slice(0, 5) || '-'}</Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-1">
+                        {formatWorkDaysLabel(s.work_days).map((day) => (
+                          <Badge key={day} variant="blue">
+                            {day}
+                          </Badge>
+                        ))}
+                      </div>
+                    </Td>
+                    <Td>
                       <button
-                        onClick={() => openEdit(s)}
-                        title="Edit jadwal"
-                        className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                        onClick={() => openMemberPickerFromTable(s.id)}
+                        className="inline-flex items-center gap-1.5 rounded-pill border border-black/5 px-3 py-1.5 text-xs font-semibold text-ink/60 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Users className="h-3.5 w-3.5" />
+                        {members.length} anggota
                       </button>
-                      <button
-                        onClick={() => setRemoving(s.id)}
-                        disabled={removeMutation.isPending}
-                        title="Hapus jadwal"
-                        className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </Td>
-                </Tr>
-              ))}
+                    </Td>
+                    <Td>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => openEdit(s)}
+                          title="Edit jadwal"
+                          className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => setRemoving(s.id)}
+                          disabled={removeMutation.isPending}
+                          title="Hapus jadwal"
+                          className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </Td>
+                  </Tr>
+                )
+              })}
             </Tbody>
           </Table>
         </Card>
@@ -304,6 +454,37 @@ export default function Schedules() {
               </div>
             )}
           />
+          <div className="w-full">
+            <label className="mb-2 block text-sm font-semibold text-ink">
+              Anggota
+            </label>
+            <button
+              type="button"
+              onClick={openMemberPickerFromForm}
+              className="flex w-full items-center justify-between rounded-2xl border border-black/5 px-5 py-3.5 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50"
+            >
+              <span className="flex items-center gap-2 text-ink/60">
+                <Users className="h-4 w-4" />
+                {watchedMemberIds.length > 0
+                  ? `${watchedMemberIds.length} anggota dipilih`
+                  : 'Pilih anggota...'}
+              </span>
+              <span className="text-xs font-semibold text-brand-500">Pilih</span>
+            </button>
+            {watchedMemberIds.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {watchedMemberIds.map((id) => {
+                  const m = allMembers.find((mem) => mem.id === id)
+                  if (!m) return null
+                  return (
+                    <Badge key={id} variant="blue">
+                      {m.user?.name || m.name || `#${id}`}
+                    </Badge>
+                  )
+                })}
+              </div>
+            )}
+          </div>
           {formError && (
             <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
               {formError}
@@ -362,10 +543,39 @@ export default function Schedules() {
             onClick={() => {
               if (removing) removeMutation.mutate(removing)
             }}
-            className="!bg-red-500 !shadow-[0_8px_24px_-8px_rgba(239,68,68,0.6)] hover:!bg-red-600"
+            className="!bg-red-500 hover:!bg-red-600"
           >
             <Trash2 className="h-4 w-4" />
             Hapus
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={memberPickerOpen}
+        onClose={closeMemberPicker}
+        title="Pilih Anggota"
+      >
+        <MemberPickerContent
+          allMembers={allMembers}
+          selected={memberPickerIds}
+          onChange={setMemberPickerIds}
+        />
+        <div className="mt-5 flex justify-end gap-3">
+          <Button
+            variant="ghost"
+            size="md"
+            onClick={closeMemberPicker}
+          >
+            Batal
+          </Button>
+          <Button
+            size="md"
+            loading={syncMembersMutation.isPending}
+            onClick={handleMemberPickerSave}
+          >
+            <Users className="h-4 w-4" />
+            Simpan
           </Button>
         </div>
       </Modal>

@@ -339,7 +339,7 @@ export default function Members() {
             size="md"
             loading={removeMutation.isPending}
             onClick={confirmRemove}
-            className="!bg-red-500 !shadow-[0_8px_24px_-8px_rgba(239,68,68,0.6)] hover:!bg-red-600"
+            className="!bg-red-500 hover:!bg-red-600"
           >
             <Trash2 className="h-4 w-4" />
             Hapus

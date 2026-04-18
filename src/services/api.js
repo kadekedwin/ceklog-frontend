@@ -80,6 +80,18 @@ export const scheduleApi = {
     api
       .delete(`/companies/${companyId}/schedules/${scheduleId}`)
       .then((r) => r.data),
+  addMembers: (companyId, scheduleId, memberIds) =>
+    api
+      .post(`/companies/${companyId}/schedules/${scheduleId}/members`, {
+        member_ids: memberIds,
+      })
+      .then((r) => r.data),
+  removeMembers: (companyId, scheduleId, memberIds) =>
+    api
+      .delete(`/companies/${companyId}/schedules/${scheduleId}/members`, {
+        data: { member_ids: memberIds },
+      })
+      .then((r) => r.data),
 }
 
 export const attendanceApi = {

@@ -41,10 +41,12 @@ Role context per request: `user_id` from token + `company_id` from URL → query
 ### S — Schedules
 | Method | Endpoint | Access | Description |
 |--------|----------|--------|-------------|
-| GET | `/companies/:id/schedules` | Member | List company work schedules |
-| POST | `/companies/:id/schedules` | Admin | Create new schedule |
-| PUT | `/companies/:cid/schedules/:sid` | Admin | Update schedule |
+| GET | `/companies/:id/schedules` | Member | List company work schedules (includes assigned members) |
+| POST | `/companies/:id/schedules` | Admin | Create new schedule (optional `member_ids` to assign members) |
+| PUT | `/companies/:cid/schedules/:sid` | Admin | Update schedule (optional `member_ids` to sync members) |
 | DELETE | `/companies/:cid/schedules/:sid` | Admin | Delete schedule |
+| POST | `/companies/:cid/schedules/:sid/members` | Admin | Add members to schedule |
+| DELETE | `/companies/:cid/schedules/:sid/members` | Admin | Remove members from schedule |
 
 ---
 
@@ -260,36 +262,146 @@ Schedules
 
 GET /api/companies/{id}/schedules
 
-Response 200
+Response:
 {
-"success": true, "message": "OK",
+"success": true,
+"message": "OK",
 "data": [
-    { "id": 10, "company_id": 3, "name": "Shift Pagi",
-    "start_time": "08:00:00", "end_time": "17:00:00", "work_days": "1,2,3,4,5" }
+    {
+    "id": 1,
+    "company_id": "{id}",
+    "name": "Shift Pagi",
+    "start_time": "08:00:00",
+    "end_time": "17:00:00",
+    "work_days": "1,2,3,4,5",
+    "created_at": "2026-04-18T10:00:00.000000Z",
+    "updated_at": "2026-04-18T10:00:00.000000Z",
+    "members": [
+        {
+        "id": 2,
+        "user_id": 3,
+        "company_id": "{id}",
+        "role": "employee",
+        "is_active": 1,
+        "joined_at": "2026-04-16T12:00:00.000000Z",
+        "updated_at": "2026-04-16T12:00:00.000000Z",
+        "pivot": {
+            "schedule_id": 1,
+            "member_id": 2,
+            "created_at": "2026-04-18T10:00:00.000000Z"
+        },
+        "user": {
+            "id": 3,
+            "name": "Budi Santoso",
+            "email": "budi@example.com",
+            "created_at": "2026-04-16T10:00:00.000000Z",
+            "updated_at": "2026-04-16T10:00:00.000000Z"
+        }
+        }
+    ]
+    }
 ]
 }
 
+---
 POST /api/companies/{id}/schedules
 
-Request
-{ "name": "Shift Pagi", "start_time": "08:00", "end_time": "17:00", "work_days": "1,2,3,4,5" }
-Response 201
-{ "success": true, "message": "Jadwal dibuat",
-"data": { "id": 10, "company_id": 3, "name": "Shift Pagi",
-            "start_time": "08:00:00", "end_time": "17:00:00", "work_days": "1,2,3,4,5" } }
+Request:
+{
+"name": "Shift Pagi",
+"start_time": "08:00",
+"end_time": "17:00",
+"work_days": "1,2,3,4,5",
+"member_ids": [2, 5, 7]
+}
 
+Response (201):
+{
+"success": true,
+"message": "Jadwal dibuat",
+"data": {
+    "id": 1,
+    "company_id": "{id}",
+    "name": "Shift Pagi",
+    "start_time": "08:00:00",
+    "end_time": "17:00:00",
+    "work_days": "1,2,3,4,5",
+    "created_at": "2026-04-18T10:00:00.000000Z",
+    "updated_at": "2026-04-18T10:00:00.000000Z",
+    "members": [
+    {
+        "id": 2,
+        "user_id": 3,
+        "company_id": "{id}",
+        "role": "employee",
+        "is_active": 1,
+        "joined_at": "2026-04-16T12:00:00.000000Z",
+        "updated_at": "2026-04-16T12:00:00.000000Z",
+        "pivot": { "schedule_id": 1, "member_id": 2, "created_at": "2026-04-18T10:00:00.000000Z" },
+        "user": { "id": 3, "name": "Budi Santoso", "email": "budi@example.com", "created_at":
+"2026-04-16T10:00:00.000000Z", "updated_at": "2026-04-16T10:00:00.000000Z" }
+    }
+    ]
+}
+}
+
+▎ member_ids is optional — omit it to create a schedule with no members assigned.
+
+---
 PUT /api/companies/{cid}/schedules/{sid}
 
-Request
-{ "name": "Shift Pagi", "start_time": "08:30", "end_time": "17:30", "work_days": "1,2,3,4,5,6" }
-Response 200
-{ "success": true, "message": "Jadwal diperbarui",
-"data": { "id": 10, "name": "Shift Pagi", "start_time": "08:30:00", "end_time": "17:30:00", "work_days": "1,2,3,4,5,6" } }
+Request:
+{
+"name": "Shift Pagi (Revisi)",
+"member_ids": [2, 8]
+}
 
+Response:
+{
+"success": true,
+"message": "Jadwal diperbarui",
+"data": { "..." }
+}
+
+▎ member_ids on update does a sync — replaces all current members with the provided list.
+
+---
 DELETE /api/companies/{cid}/schedules/{sid}
 
 Response 200
 { "success": true, "message": "Jadwal dihapus", "data": null }
+
+---
+POST /api/companies/{cid}/schedules/{sid}/members
+
+Request:
+{
+"member_ids": [5, 7]
+}
+
+Response:
+{
+"success": true,
+"message": "Anggota jadwal ditambahkan",
+"data": { "..." }
+}
+
+▎ Adds members without removing existing ones (syncWithoutDetaching).
+
+---
+DELETE /api/companies/{cid}/schedules/{sid}/members
+
+Request:
+{
+"member_ids": [5]
+}
+
+Response:
+{
+"success": true,
+"message": "Anggota jadwal dihapus",
+"data": { "..." }
+}
 
 ---
 Attendance

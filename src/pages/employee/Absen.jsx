@@ -63,6 +63,7 @@ export default function Absen() {
   const hasCheckedIn = !!todayRecord?.check_in
   const hasCheckedOut = !!todayRecord?.check_out
 
+  const memberId = activeMember?.id
   const { data: scheduleData } = useQuery({
     queryKey: ['schedules', companyId],
     queryFn: () => scheduleApi.list(companyId),
@@ -70,7 +71,9 @@ export default function Absen() {
   })
 
   const schedules = extractList(scheduleData)
-  const schedule = schedules[0]
+  const schedule = schedules.find((s) =>
+    (s.members || []).some((m) => m.id === memberId)
+  ) || null
 
   const todayDay = getTodayDayNumber()
   const isWorkDay = schedule
@@ -190,7 +193,7 @@ export default function Absen() {
               </Button>
               <Button
                 size="lg"
-                className="flex-1 !bg-red-500 !shadow-[0_8px_24px_-8px_rgba(239,68,68,0.6)] hover:!bg-red-600"
+                className="flex-1 !bg-red-500 hover:!bg-red-600"
                 disabled={!canCheckOut}
                 loading={checkOutMutation.isPending}
                 onClick={() => checkOutMutation.mutate()}

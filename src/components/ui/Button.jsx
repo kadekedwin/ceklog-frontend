@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 
 const variants = {
   primary:
-    'bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700 shadow-[0_8px_24px_-8px_rgba(0,24,249,0.6)]',
+    'bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700',
   secondary:
     'bg-white text-ink hover:bg-cream border border-black/5',
   ghost:
