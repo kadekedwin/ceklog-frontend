@@ -29,9 +29,12 @@ export default function Riwayat() {
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [year, setYear] = useState(now.getFullYear())
 
+  const startDate = `${year}-${String(month).padStart(2, '0')}-01`
+  const endDate = new Date(year, month, 0).toISOString().slice(0, 10)
+
   const { data, isLoading } = useQuery({
     queryKey: ['attendance-me', companyId, year, month],
-    queryFn: () => attendanceApi.me(companyId, { month, year }),
+    queryFn: () => attendanceApi.me(companyId, { start_date: startDate, end_date: endDate }),
     enabled: !!companyId,
   })
 

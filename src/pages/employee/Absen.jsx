@@ -74,7 +74,7 @@ export default function Absen() {
   const { coords, status, jarak, dalamRadius, refresh } = useGeolocation()
 
   const { data: historyData, isLoading: historyLoading } = useQuery({
-    queryKey: ['attendance-me', companyId],
+    queryKey: ['attendance-me-recent', companyId],
     queryFn: () => attendanceApi.me(companyId, { limit: 7 }),
     enabled: !!companyId,
   })
@@ -130,7 +130,7 @@ export default function Absen() {
         longitude: coords?.longitude,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['attendance-me', companyId] })
+      queryClient.invalidateQueries({ queryKey: ['attendance-me-recent', companyId] })
     },
   })
 
@@ -141,7 +141,7 @@ export default function Absen() {
         longitude: coords?.longitude,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['attendance-me', companyId] })
+      queryClient.invalidateQueries({ queryKey: ['attendance-me-recent', companyId] })
     },
   })
 
