@@ -17,10 +17,22 @@ import Absen from './pages/employee/Absen'
 import Izin from './pages/employee/Izin'
 import Riwayat from './pages/employee/Riwayat'
 import { PublicRoute } from './components/PublicRoute'
+import { Toaster } from 'react-hot-toast'
 
 export default function App() {
   return (
     <BrowserRouter>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            borderRadius: '16px',
+            padding: '12px 20px',
+            fontSize: '14px',
+            fontWeight: 500,
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route

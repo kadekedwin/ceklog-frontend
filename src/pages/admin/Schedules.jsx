@@ -11,6 +11,7 @@ import {
   CalendarClock,
   Users,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { useAuthStore } from '../../stores/authStore'
 import { scheduleApi, memberApi } from '../../services/api'
 import { Card } from '../../components/ui/Card'
@@ -149,7 +150,6 @@ export default function Schedules() {
   const [memberPickerOpen, setMemberPickerOpen] = useState(false)
   const [memberPickerSource, setMemberPickerSource] = useState(null)
   const [memberPickerIds, setMemberPickerIds] = useState([])
-  const [memberPickerError, setMemberPickerError] = useState('')
 
   const { data, isLoading } = useQuery({
     queryKey: ['schedules', companyId],
@@ -217,7 +217,6 @@ export default function Schedules() {
   const openMemberPickerFromForm = () => {
     setMemberPickerSource('form')
     setMemberPickerIds([...watchedMemberIds])
-    setMemberPickerError('')
     setMemberPickerOpen(true)
   }
 
@@ -226,7 +225,6 @@ export default function Schedules() {
     const ids = (schedule?.members || []).map((m) => m.id)
     setMemberPickerSource(scheduleId)
     setMemberPickerIds(ids)
-    setMemberPickerError('')
     setMemberPickerOpen(true)
   }
 
@@ -234,7 +232,6 @@ export default function Schedules() {
     setMemberPickerOpen(false)
     setMemberPickerSource(null)
     setMemberPickerIds([])
-    setMemberPickerError('')
   }
 
   const saveMutation = useMutation({
@@ -266,7 +263,7 @@ export default function Schedules() {
           const name = m?.user?.name || m?.name || `#${c.member_id}`
           return `${name} (${c.conflicting_schedule_name})`
         })
-        setFormError(`Jadwal bertabrakan: ${names.join(', ')}`)
+        toast.error(`Jadwal bertabrakan: ${names.join(', ')}`)
         return
       }
       const fieldErr = data?.errors && Object.values(data.errors)?.[0]?.[0]
@@ -297,10 +294,10 @@ export default function Schedules() {
           const name = m?.user?.name || m?.name || `#${c.member_id}`
           return `${name} (${c.conflicting_schedule_name})`
         })
-        setMemberPickerError(`Jadwal bertabrakan: ${names.join(', ')}`)
+        toast.error(`Jadwal bertabrakan: ${names.join(', ')}`)
         return
       }
-      setMemberPickerError(data?.message || 'Gagal menyimpan anggota.')
+      toast.error(data?.message || 'Gagal menyimpan anggota.')
     },
   })
 
@@ -643,11 +640,6 @@ export default function Schedules() {
           selected={memberPickerIds}
           onChange={setMemberPickerIds}
         />
-        {memberPickerError && (
-          <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
-            {memberPickerError}
-          </div>
-        )}
         <div className="mt-5 flex justify-end gap-3">
           <Button
             variant="ghost"
