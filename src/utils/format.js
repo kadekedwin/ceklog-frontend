@@ -37,25 +37,16 @@ export function formatTanggalPendek(dateStr) {
 export function formatJam(dateStr) {
   if (!dateStr) return '-'
   const tz = getCompanyTimezone()
-  const d = new Date(dateStr)
-  return d.toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: tz,
-    hour12: false,
-  }).replace(':', '.') + ' ' + getTimezoneLabel(tz)
+  const m = String(dateStr).match(/(\d{2}):(\d{2})/)
+  if (!m) return '-'
+  return `${m[1]}.${m[2]} ${getTimezoneLabel(tz)}`
 }
 
 export function formatJamPendek(dateStr) {
   if (!dateStr) return '-'
-  const tz = getCompanyTimezone()
-  const d = new Date(dateStr)
-  return d.toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: tz,
-    hour12: false,
-  }).replace(':', '.')
+  const m = String(dateStr).match(/(\d{2}):(\d{2})/)
+  if (!m) return '-'
+  return `${m[1]}.${m[2]}`
 }
 
 export function formatJarak(meters) {
