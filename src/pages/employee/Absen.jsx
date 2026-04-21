@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   LogIn,
@@ -146,6 +147,23 @@ export default function Absen() {
   })
 
   const noSchedule = !schedule
+  const tz = activeCompany?.timezone || 'Asia/Makassar'
+  const tzLabels = { 'Asia/Jakarta': 'WIB', 'Asia/Pontianak': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' }
+  const tzLabel = tzLabels[tz] || tz
+
+  const [currentTime, setCurrentTime] = useState(() =>
+    new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: tz, hour12: false })
+  )
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(
+        new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: tz, hour12: false })
+      )
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [tz])
+
   const canCheckIn =
     status === 'granted' && dalamRadius && !hasCheckedIn && !isHoliday && !isOnLeave && !noSchedule
   const canCheckOut =
@@ -162,6 +180,10 @@ export default function Absen() {
           {' · '}
           {formatTanggal(today)}
         </p>
+        <p className="mt-3 font-mono text-3xl font-extrabold tracking-tight text-ink">
+          {currentTime.replace(/:/g, '.')}
+        </p>
+        <p className="mt-0.5 text-xs font-semibold text-ink/40">{tzLabel}</p>
 
         {noSchedule ? (
           <div className="mt-8 flex flex-col items-center gap-4">
