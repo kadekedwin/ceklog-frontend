@@ -221,7 +221,6 @@ export default function Absen() {
                   center={[Number(activeCompany.latitude), Number(activeCompany.longitude)]}
                   zoom={16}
                   scrollWheelZoom={false}
-                  dragging={false}
                   className="h-48 w-full"
                 >
                   <TileLayer
