@@ -40,6 +40,7 @@ function extractList(data) {
 export default function Members() {
   const queryClient = useQueryClient()
   const activeCompany = useAuthStore((s) => s.activeCompany)
+  const activeMember = useAuthStore((s) => s.activeMember)
   const companyId = activeCompany?.id
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteError, setInviteError] = useState('')
@@ -181,10 +182,14 @@ export default function Members() {
                 const role = m.role ?? m.pivot?.role ?? 'employee'
                 const isActive =
                   m.is_active ?? m.pivot?.is_active ?? true
+                const isSelf = m.id === activeMember?.id || m.user_id === activeMember?.user_id || m.user?.id === activeMember?.user_id
 
                 return (
                   <Tr key={m.id}>
-                    <Td className="font-bold text-ink">{name}</Td>
+                    <Td className="font-bold text-ink">
+                      {name}
+                      {isSelf && <span className="ml-1.5 text-xs font-medium text-ink/30">(Anda)</span>}
+                    </Td>
                     <Td>{email}</Td>
                     <Td>
                       <Badge
@@ -204,46 +209,48 @@ export default function Members() {
                       </Badge>
                     </Td>
                     <Td>
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => handleToggleRole(m)}
-                          disabled={updateMutation.isPending}
-                          title={
-                            role === 'admin'
-                              ? 'Ubah ke Karyawan'
-                              : 'Ubah ke Admin'
-                          }
-                          className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-brand-50 hover:text-brand-600"
-                        >
-                          {role === 'admin' ? (
-                            <Shield className="h-4 w-4" />
-                          ) : (
-                            <ShieldCheck className="h-4 w-4" />
-                          )}
-                        </button>
-                        <button
-                          onClick={() => handleToggleActive(m)}
-                          disabled={updateMutation.isPending}
-                          title={
-                            isActive ? 'Nonaktifkan' : 'Aktifkan'
-                          }
-                          className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-amber-50 hover:text-amber-600"
-                        >
-                          {isActive ? (
-                            <ToggleRight className="h-4 w-4" />
-                          ) : (
-                            <ToggleLeft className="h-4 w-4" />
-                          )}
-                        </button>
-                        <button
-                          onClick={() => handleRemove(m)}
-                          disabled={removeMutation.isPending}
-                          title="Hapus anggota"
-                          className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
+                      {isSelf ? null : (
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleToggleRole(m)}
+                            disabled={updateMutation.isPending}
+                            title={
+                              role === 'admin'
+                                ? 'Ubah ke Karyawan'
+                                : 'Ubah ke Admin'
+                            }
+                            className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-brand-50 hover:text-brand-600"
+                          >
+                            {role === 'admin' ? (
+                              <Shield className="h-4 w-4" />
+                            ) : (
+                              <ShieldCheck className="h-4 w-4" />
+                            )}
+                          </button>
+                          <button
+                            onClick={() => handleToggleActive(m)}
+                            disabled={updateMutation.isPending}
+                            title={
+                              isActive ? 'Nonaktifkan' : 'Aktifkan'
+                            }
+                            className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-amber-50 hover:text-amber-600"
+                          >
+                            {isActive ? (
+                              <ToggleRight className="h-4 w-4" />
+                            ) : (
+                              <ToggleLeft className="h-4 w-4" />
+                            )}
+                          </button>
+                          <button
+                            onClick={() => handleRemove(m)}
+                            disabled={removeMutation.isPending}
+                            title="Hapus anggota"
+                            className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
                     </Td>
                   </Tr>
                 )
