@@ -119,6 +119,10 @@ export const attendanceApi = {
     api
       .patch(`/companies/${companyId}/attendance/${attendanceId}`, payload)
       .then((r) => r.data),
+  remove: (companyId, attendanceId) =>
+    api
+      .delete(`/companies/${companyId}/attendance/${attendanceId}`)
+      .then((r) => r.data),
 }
 
 export const leaveApi = {

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Search,
   Pencil,
+  Trash2,
   CheckCircle2,
   XCircle,
 } from 'lucide-react'
@@ -45,6 +46,7 @@ export default function Attendance() {
   const [memberId, setMemberId] = useState('')
   const [correcting, setCorrecting] = useState(null)
   const [correctionError, setCorrectionError] = useState('')
+  const [deleting, setDeleting] = useState(null)
 
   const { data, isLoading } = useQuery({
     queryKey: ['attendance-admin', companyId, startDate, endDate, memberId],
@@ -90,6 +92,14 @@ export default function Attendance() {
       const data = err?.response?.data
       const fieldErr = data?.errors && Object.values(data.errors)?.[0]?.[0]
       setCorrectionError(fieldErr || data?.message || 'Gagal menyimpan koreksi.')
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (attendanceId) => attendanceApi.remove(companyId, attendanceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance-admin', companyId] })
+      setDeleting(null)
     },
   })
 
@@ -230,13 +240,20 @@ export default function Attendance() {
                       <span className="text-ink/50">{r.note || '-'}</span>
                     </Td>
                     <Td>
-                      <div className="flex items-center justify-end">
+                      <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => openCorrection(r)}
                           title="Koreksi"
                           className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-brand-50 hover:text-brand-600"
                         >
                           <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => setDeleting(r)}
+                          title="Hapus"
+                          className="rounded-xl p-2 text-ink/40 transition-colors hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </Td>
@@ -313,6 +330,52 @@ export default function Attendance() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Hapus Absensi"
+      >
+        {deleting && (
+          <>
+            <p className="text-sm font-medium text-ink/70">
+              Yakin ingin menghapus data absensi{' '}
+              <span className="font-bold text-ink">
+                {deleting.member?.user?.name || deleting.user?.name || '-'}
+              </span>{' '}
+              pada{' '}
+              <span className="font-bold text-ink">
+                {deleting.date ? formatTanggal(deleting.date) : '-'}
+              </span>
+              ?
+            </p>
+            {deleteMutation.isError && (
+              <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
+                {deleteMutation.error?.response?.data?.message || 'Gagal menghapus data.'}
+              </div>
+            )}
+            <div className="mt-6 flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                onClick={() => setDeleting(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                size="md"
+                className="!bg-red-500 hover:!bg-red-600"
+                loading={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(deleting.id)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Hapus
+              </Button>
+            </div>
+          </>
+        )}
       </Modal>
     </div>
   )

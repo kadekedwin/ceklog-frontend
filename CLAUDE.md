@@ -261,6 +261,7 @@ Optional dropdown for quick company switching. On selection, calls `setActiveCom
 - Filterable table: date range + member filter
 - Columns: Nama, Tanggal, Jam Masuk, Jam Keluar, Status, Lokasi Valid, Catatan
 - Manual correction button per row (modal: update status + note)
+- Delete button per row (confirmation modal, DELETE `/companies/:cid/attendance/:aid`)
 
 ### Leaves.jsx
 - Tab: Pending | Semua
