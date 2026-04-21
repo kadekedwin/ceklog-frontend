@@ -26,12 +26,11 @@ export default function CompanyGuard() {
   const { data, isLoading } = useQuery({
     queryKey: ['my-companies'],
     queryFn: () => companyApi.list(),
-    staleTime: 60_000,
-    enabled: !isMatched,
+    staleTime: 30_000,
   })
 
   useEffect(() => {
-    if (isMatched || !data) return
+    if (!data) return
     const list = extractList(data)
     const found = list.find(
       (item) => String((item.company ?? item).id) === String(companyId)
@@ -48,7 +47,7 @@ export default function CompanyGuard() {
       is_active: found.is_active ?? found.pivot?.is_active ?? true,
     }
     setActiveCompany(company, member)
-  }, [isMatched, data, companyId, user?.id, setActiveCompany])
+  }, [data, companyId, user?.id, setActiveCompany])
 
   if (!token) return <Navigate to="/login" replace />
   if (isMatched) return <Outlet />
