@@ -261,7 +261,6 @@ Optional dropdown for quick company switching. On selection, calls `setActiveCom
 - Filterable table: date range + member filter
 - Columns: Nama, Tanggal, Jam Masuk, Jam Keluar, Status, Lokasi Valid, Catatan
 - Manual correction button per row (modal: update status + note)
-- Delete button per row (confirmation modal, DELETE `/companies/:cid/attendance/:aid`)
 
 ### Leaves.jsx
 - Tab: Pending | Semua
@@ -275,6 +274,7 @@ Optional dropdown for quick company switching. On selection, calls `setActiveCom
 - Tolerance fields (in minutes): checkin_open_before, checkin_close_after, checkout_open_before, checkout_close_after (default 30)
 - Member assignment via separate picker modal
 - Check-in/out time windows calculated from schedule time ± tolerance
+- Backend enforces schedule overlap detection (422 with `errors.conflicts[]` containing `member_id`, `conflicting_schedule_id`, `conflicting_schedule_name`) — frontend shows which members conflict and with which schedule
 
 ### Members.jsx
 - Table: all members — columns: Nama, Email, Role, Status

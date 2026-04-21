@@ -59,6 +59,7 @@ Role context per request: `user_id` from token + `company_id` from URL → query
 | GET | `/companies/:id/attendance/me` | Member | Get own attendance records in this company |
 | GET | `/companies/:cid/attendance/:aid` | Admin | Get single attendance record detail |
 | PATCH | `/companies/:cid/attendance/:aid` | Admin | Manual correction of attendance record |
+| DELETE | `/companies/:cid/attendance/:aid` | Admin | Delete attendance record (confirmation modal) |
 
 ---
 
@@ -501,6 +502,15 @@ Response 200
 "data": { "id": 101, "status": "present",
             "check_in_time": "2026-04-17T08:05:00.000000Z",
             "note": "Koreksi manual: GPS error pagi tadi" }
+}
+
+DELETE /api/companies/{cid}/attendance/{aid}
+
+Response 200
+{
+"success": true,
+"message": "Catatan absensi berhasil dihapus",
+"data": null
 }
 
 ---

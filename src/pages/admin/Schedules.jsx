@@ -149,6 +149,7 @@ export default function Schedules() {
   const [memberPickerOpen, setMemberPickerOpen] = useState(false)
   const [memberPickerSource, setMemberPickerSource] = useState(null)
   const [memberPickerIds, setMemberPickerIds] = useState([])
+  const [memberPickerError, setMemberPickerError] = useState('')
 
   const { data, isLoading } = useQuery({
     queryKey: ['schedules', companyId],
@@ -216,6 +217,7 @@ export default function Schedules() {
   const openMemberPickerFromForm = () => {
     setMemberPickerSource('form')
     setMemberPickerIds([...watchedMemberIds])
+    setMemberPickerError('')
     setMemberPickerOpen(true)
   }
 
@@ -224,6 +226,7 @@ export default function Schedules() {
     const ids = (schedule?.members || []).map((m) => m.id)
     setMemberPickerSource(scheduleId)
     setMemberPickerIds(ids)
+    setMemberPickerError('')
     setMemberPickerOpen(true)
   }
 
@@ -231,6 +234,7 @@ export default function Schedules() {
     setMemberPickerOpen(false)
     setMemberPickerSource(null)
     setMemberPickerIds([])
+    setMemberPickerError('')
   }
 
   const saveMutation = useMutation({
@@ -255,6 +259,16 @@ export default function Schedules() {
     },
     onError: (err) => {
       const data = err?.response?.data
+      const conflicts = data?.errors?.conflicts
+      if (conflicts?.length) {
+        const names = conflicts.map((c) => {
+          const m = allMembers.find((mem) => mem.id === c.member_id)
+          const name = m?.user?.name || m?.name || `#${c.member_id}`
+          return `${name} (${c.conflicting_schedule_name})`
+        })
+        setFormError(`Jadwal bertabrakan: ${names.join(', ')}`)
+        return
+      }
       const fieldErr = data?.errors && Object.values(data.errors)?.[0]?.[0]
       setFormError(fieldErr || data?.message || 'Gagal menyimpan jadwal.')
     },
@@ -273,6 +287,20 @@ export default function Schedules() {
       scheduleApi.update(companyId, scheduleId, { member_ids: memberIds }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['schedules', companyId] })
+    },
+    onError: (err) => {
+      const data = err?.response?.data
+      const conflicts = data?.errors?.conflicts
+      if (conflicts?.length) {
+        const names = conflicts.map((c) => {
+          const m = allMembers.find((mem) => mem.id === c.member_id)
+          const name = m?.user?.name || m?.name || `#${c.member_id}`
+          return `${name} (${c.conflicting_schedule_name})`
+        })
+        setMemberPickerError(`Jadwal bertabrakan: ${names.join(', ')}`)
+        return
+      }
+      setMemberPickerError(data?.message || 'Gagal menyimpan anggota.')
     },
   })
 
@@ -615,6 +643,11 @@ export default function Schedules() {
           selected={memberPickerIds}
           onChange={setMemberPickerIds}
         />
+        {memberPickerError && (
+          <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-600">
+            {memberPickerError}
+          </div>
+        )}
         <div className="mt-5 flex justify-end gap-3">
           <Button
             variant="ghost"
